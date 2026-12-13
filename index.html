@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>강성운 ♥ 안혜인 모바일 청첩장 웨딩홀</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Serif+KR:wght@400;600;700&family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #110d0b;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f5ebe0;
+    }
+    .font-serif-kr {
+      font-family: 'Noto Serif KR', serif;
+    }
+    .font-hand {
+      font-family: 'Gaegu', cursive;
+    }
+    #worldCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .glass-panel {
+      background: rgba(24, 18, 15, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(214, 178, 126, 0.28);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(214, 178, 126, 0.35);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 전체 화면 웨딩홀 월드 캔버스 -->
+  <div class="relative w-full h-[100dvh] overflow-hidden bg-[#110d0b]">
+    <canvas id="worldCanvas"></canvas>
+
+    <!-- 상단 플라워 헤더 & 인원 상태바 -->
+    <header
+      id="topHud"
+      class="fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pointer-events-none"
+      style="padding-top: calc(var(--safe-top) + 10px);"
+    >
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+        <div class="glass-panel rounded-2xl px-3.5 py-2 pointer-events-auto flex items-center gap-2.5 min-w-0">
+          <span class="text-base shrink-0">🌿</span>
+          <div class="truncate">
+            <div class="text-[11px] text-[#d6be9c] font-medium leading-tight">
+              강덕원·김진월의 장남 <span class="font-semibold text-[#fff7eb]">강성운</span> · 안정현·변은주의 장녀 <span class="font-semibold text-[#fff7eb]">안혜인</span>
+            </div>
+            <div class="font-serif-kr text-xs sm:text-sm font-bold text-[#fffaf2] truncate">
+              성운 ♥ 혜인 가든 웨딩홀
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0 pointer-events-auto">
+          <button
+            id="crowdToggleBtn"
+            type="button"
+            onclick="toggleCrowdMode()"
+            class="glass-panel rounded-full px-3 py-2 text-xs font-semibold text-[#fff6e8] hover:bg-[#332620] active:scale-95 transition flex items-center gap-1"
+          >
+            <span>👥</span>
+            <span id="crowdCountText">200명</span>
+          </button>
+
+          <button
+            id="bgmBtn"
+            type="button"
+            onclick="toggleBgm()"
+            class="glass-panel rounded-full w-9 h-9 flex items-center justify-center text-sm text-[#fff6e8] hover:bg-[#332620] active:scale-95 transition"
+            aria-label="배경음악 토글"
+          >
+            🔇
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 하단 컨트롤 바 (채팅 입력 + 우측 5종 메뉴) -->
+    <footer
+      id="bottomHud"
+      class="fixed bottom-0 left-0 right-0 z-20 px-3 sm:px-5 pointer-events-none"
+      style="padding-bottom: calc(var(--safe-bottom) + 10px);"
+    >
+      <div class="max-w-3xl mx-auto flex items-end justify-between gap-2">
+        <!-- 중앙 빠른 축하 채팅 바 -->
+        <form
+          id="chatForm"
+          onsubmit="handleChatSubmit(event)"
+          class="flex-1 max-w-sm glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto mb-1"
+        >
+          <input
+            id="chatInput"
+            type="text"
+            maxlength="45"
+            placeholder="축하 한마디..."
+            class="w-full bg-transparent px-2.5 py-1.5 text-base sm:text-xs text-[#fff8ee] placeholder-[#b99f80] focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="px-3.5 py-1.5 rounded-xl bg-[#cfa066] hover:bg-[#dbb077] text-[#19120f] text-xs font-bold shrink-0 active:scale-95 transition"
+          >
+            전송
+          </button>
+        </form>
+
+        <!-- 우측 5종 액션 버튼 -->
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 pointer-events-auto mb-1 shrink-0">
+          <button
+            type="button"
+            onclick="openAvatarModal()"
+            class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
+          >
+            <span class="text-base leading-none">🧑🏻‍🎨</span>
+            <span class="text-[11px] font-semibold text-[#fff6e8]">아바타</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openInfoModal('gallery')"
+            class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
+          >
+            <span class="text-base leading-none">📷</span>
+            <span class="text-[11px] font-semibold text-[#fff6e8]">사진첩</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openInfoModal('guestbook')"
+            class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
+          >
+            <span class="text-base leading-none">✍️</span>
+            <span class="text-[11px] font-semibold text-[#fff6e8]">방명록</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openInfoModal('gift')"
+            class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
+          >
+            <span class="text-base leading-none">💌</span>
+            <span class="text-[11px] font-semibold text-[#fff6e8]">축의금</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openInfoModal('location')"
+            class="col-span-2 sm:col-span-1 glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
+          >
+            <span class="text-base leading-none">📍</span>
+            <span class="text-[11px] font-semibold text-[#fff6e8]">오시는 길</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 아바타 설정 / 입장 모달 (남/여 각 10종 완성형 선택) -->
+    <div
+      id="avatarModal"
+      class="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+    >
+      <div class="glass-panel w-full max-w-lg rounded-3xl p-4 sm:p-6 max-h-[92dvh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-3 border-b border-[#d6b482]/25">
+          <div>
+            <p class="text-[11px] font-semibold tracking-wider text-[#d7b27a] uppercase">Evening Garden Wedding</p>
+            <h1 class="font-serif-kr text-lg sm:text-xl font-bold text-[#fff8ee]">강성운 ♥ 안혜인 웨딩홀 입장</h1>
+          </div>
+          <button
+            id="closeAvatarModalBtn"
+            type="button"
+            onclick="closeAvatarModal()"
+            class="hidden w-9 h-9 rounded-full bg-[#332621] hover:bg-[#43322c] text-[#f3e4d0] font-bold flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="overflow-y-auto custom-scroll py-3.5 space-y-4 flex-1">
+          <!-- 닉네임 & 성별 선택 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="nicknameInput" class="block text-xs font-semibold text-[#e6cfa9] mb-1">하객 이름 (아이디)</label>
+              <input
+                id="nicknameInput"
+                type="text"
+                maxlength="12"
+                placeholder="이름을 입력하세요"
+                class="w-full rounded-xl border border-[#d6b482]/35 bg-[#1b1412]/80 px-3.5 py-2 text-base sm:text-sm text-[#fff8ee] placeholder-[#9f866a] focus:outline-none focus:border-[#d7b27a]"
+              />
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-[#e6cfa9] mb-1">캐릭터 성별</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  id="genderFemaleBtn"
+                  type="button"
+                  onclick="selectGender('female')"
+                  class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#c6985e] text-[#1a1310] border-[#c6985e]"
+                >
+                  여자 하객
+                </button>
+                <button
+                  id="genderMaleBtn"
+                  type="button"
+                  onclick="selectGender('male')"
+                  class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#1b1412]/70 text-[#e6cfa9] border-[#d6b482]/30"
+                >
+                  남자 하객
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 선택 캐릭터 프리뷰 -->
+          <div class="rounded-2xl bg-[#1b1412]/75 border border-[#d6b482]/25 p-3 flex items-center gap-4">
+            <canvas id="avatarPreviewCanvas" width="128" height="148" class="w-24 h-28 rounded-xl bg-[#fbf5ec] border border-[#d6b482]/40 shrink-0"></canvas>
+            <div class="space-y-1.5 text-xs text-[#d6be9d]">
+              <div class="font-serif-kr text-sm font-bold text-[#fff8ee]">동화풍 손그림 하객 캐릭터</div>
+              <p class="leading-relaxed">원하는 스타일을 선택하면 웨딩홀 안에서 바로 내 캐릭터로 걸어 다닐 수 있어요.</p>
+              <div class="text-xs text-[#b89b78]">화면 터치 · 방향키로 이동</div>
+            </div>
+          </div>
+
+          <!-- 남/여 10종 완성형 그리드 (라벨 없이 썸네일만 깔끔하게 제공) -->
+          <div>
+            <div class="text-xs font-semibold text-[#e6cfa9] mb-2">캐릭터 스타일 선택</div>
+            <div id="avatarPresetGrid" class="grid grid-cols-5 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-[#d6b482]/25">
+          <button
+            id="enterHallBtn"
+            type="button"
+            onclick="enterWeddingHall()"
+            class="w-full py-3 rounded-2xl bg-gradient-to-r from-[#cfa066] to-[#a97b45] hover:from-[#dbb077] hover:to-[#b88850] text-[#19120f] font-bold text-sm shadow-md active:scale-[0.99] transition"
+          >
+            웨딩홀 입장하기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 정보 모달 (사진첩 / 방명록 / 축의금 / 오시는 길) -->
+    <div
+      id="infoModal"
+      class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5"
+    >
+      <div class="glass-panel w-full max-w-xl rounded-3xl p-4 sm:p-6 max-h-[90dvh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-3 border-b border-[#d6b482]/25">
+          <h2 id="infoModalTitle" class="font-serif-kr text-lg font-bold text-[#fff8ee]">안내</h2>
+          <button
+            type="button"
+            onclick="closeInfoModal()"
+            class="w-9 h-9 rounded-full bg-[#332621] hover:bg-[#43322c] text-[#f3e4d0] font-bold flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div id="infoModalBody" class="overflow-y-auto custom-scroll py-4 space-y-4 flex-1 text-sm text-[#e8d5bc]"></div>
+      </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div
+      id="toastBanner"
+      class="fixed left-1/2 -translate-x-1/2 z-[60] hidden pointer-events-none transition-all"
+      style="top: calc(var(--safe-top) + 68px);"
+    >
+      <div class="bg-[#382a22]/95 text-[#fffaf2] px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-lg">
+        <span id="toastText"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 전역 상태 & 초기 데이터 선언
+    // =========================================================================
+    const ADMIN_PIN = '0311';
+    let selectedRsvpInput = 'attend';
+    let currentRsvpFilter = 'all';
+    let currentModalType = null;
+
+    const STATE = {
+      entered: false,
+      crowd200Mode: true,
+      isAdmin: false,
+      bgmPlaying: false,
+      world: {
+        width: 1080,
+        height: 2180
+      },
+      camera: {
+        x: 540,
+        y: 1680
+      },
+      player: {
+        name: '하객님',
+        gender: 'female',
+        presetIdx: 0,
+        x: 540,
+        y: 1780,
+        targetX: null,
+        targetY: null,
+        speed: 245,
+        walkFrame: 0,
+        isBlinking: false,
+        blinkTimer: 2.4,
+        bubble: null,
+        bubbleTimer: 0
+      },
+      keys: {
+        up: false,
+        down: false,
+        left: false,
+        right: false
+      },
+      particles: [],
+      ambientPetals: []
+    };
+
+    const GALLERY_PHOTOS = [
+      {
+        id: 'photo_1',
+        title: '봄볕 가든 스냅',
+        caption: '따스한 햇살 아래 함께 걸었던 순간',
+        bg: '#F4EAE4',
+        accent: '#7D5A4F',
+        emoji: '🌷',
+        src: null
+      },
+      {
+        id: 'photo_2',
+        title: '세이지 가든 커플 컷',
+        caption: '초록빛 정원에서 웃음꽃이 피던 날',
+        bg: '#EBF2E8',
+        accent: '#4F6947',
+        emoji: '🌿',
+        src: null
+      },
+      {
+        id: 'photo_3',
+        title: '노을빛 웨딩 리허설',
+        caption: '서로를 바라보며 약속한 평생의 동행',
+        bg: '#F8ECEE',
+        accent: '#8F4E56',
+        emoji: '💍',
+        src: null
+      }
+    ];
+
+    const GUESTBOOK_ENTRIES = [
+      {
+        id: 'gb_init_1',
+        name: '박준호',
+        rsvp: 'attend',
+        message: '성운아 혜인아 결혼 진심으로 축하해! 꼭 참석해서 축하해줄게.',
+        time: '10분 전'
+      },
+      {
+        id: 'gb_init_2',
+        name: '이수빈',
+        rsvp: 'attend',
+        message: '두 분 너무 잘 어울려요~ 예쁜 가든 웨딩홀에서 봬요! 💐',
+        time: '25분 전'
+      },
+      {
+        id: 'gb_init_3',
+        name: '김태현',
+        rsvp: 'undecided',
+        message: '결혼 축하드립니다! 일정 조율 후 꼭 인사드릴게요.',
+        time: '1시간 전'
+      }
+    ];
+
+    const CONGRATULATORY_MESSAGES = [
+      '결혼 진심으로 축하드립니다! 🌸',
+      '두 분의 앞날에 꽃길만 가득하길 바라요 💕',
+      '너무 잘 어울리는 한 쌍이에요! 행복하세요 ✨',
+      '오늘 예식 너무 아름답네요! 축하합니다 🥂',
+      '언제나 웃음 가득한 부부가 되시길 응원해요 🌿',
+      '진심으로 축하드리며 늘 건강하고 행복하세요 💐'
+    ];
+
+    const KOREAN_NAMES = [
+      '서연', '지훈', '민지', '현우', '유진', '도윤', '하은', '주원', '채원', '시우',
+      '예진', '건우', '소연', '준서', '다은', '우진', '가은', '연우', '지안', '현서',
+      '승민', '아린', '태민', '나연', '동현', '세빈', '진우', '채린', '성민', '하린',
+      '재현', '은서', '상훈', '지혜', '정우', '서현', '민재', '수아', '호진', '유나',
+      '경민', '예원', '종현', '지민', '승현', '하율', '대현', '채아', '형준', '보라'
+    ];
+
+    // =========================================================================
+    // 2. 동화풍 손그림 SD 캐릭터 디자인(남/여 각 10종) & 스프라이트 캐싱
+    // =========================================================================
+    const MALE_PRESETS = [
+      { hairStyle: 'dandy', hairColor: '#4A3528', skin: '#FCE5D4', topColor: '#2E4365', innerColor: '#FAF6F0', pantsColor: '#232B38', shoeColor: '#6E4730', glasses: false },
+      { hairStyle: 'parted', hairColor: '#6B4C35', skin: '#FDE8D8', topColor: '#C8A985', innerColor: '#FFFDF9', pantsColor: '#4A4642', shoeColor: '#5B3A26', glasses: false },
+      { hairStyle: 'slick', hairColor: '#2E2522', skin: '#FADEC9', topColor: '#44464A', innerColor: '#FFFFFF', pantsColor: '#36383C', shoeColor: '#282524', glasses: false },
+      { hairStyle: 'curly', hairColor: '#5C402D', skin: '#FCE5D4', topColor: '#7F9A7E', innerColor: '#7F9A7E', pantsColor: '#C7B08B', shoeColor: '#6D4C37', glasses: false },
+      { hairStyle: 'dandy', hairColor: '#2B2421', skin: '#FDE8D8', topColor: '#2B2A2E', innerColor: '#FFFFFF', pantsColor: '#4C6685', shoeColor: '#D8D2C7', glasses: true },
+      { hairStyle: 'bangs', hairColor: '#7A583E', skin: '#FCE5D4', topColor: '#263954', innerColor: '#F5EFE6', pantsColor: '#29303D', shoeColor: '#2A2625', glasses: false },
+      { hairStyle: 'curly', hairColor: '#352C29', skin: '#FADEC9', topColor: '#7A7D82', innerColor: '#3A3A3D', pantsColor: '#262629', shoeColor: '#3B3533', glasses: false },
+      { hairStyle: 'parted', hairColor: '#5A412E', skin: '#FDE8D8', topColor: '#7A8B5C', innerColor: '#EFE6D5', pantsColor: '#463329', shoeColor: '#5A3B28', glasses: false },
+      { hairStyle: 'bangs', hairColor: '#242021', skin: '#FCE5D4', topColor: '#364F75', innerColor: '#F7F4EE', pantsColor: '#6D727A', shoeColor: '#2B2A2C', glasses: false },
+      { hairStyle: 'slick', hairColor: '#3A2E2A', skin: '#FDE8D8', topColor: '#242326', innerColor: '#FFFDF9', pantsColor: '#1E1D20', shoeColor: '#19181A', glasses: false }
+    ];
+
+    const FEMALE_PRESETS = [
+      { hairStyle: 'bun', hairColor: '#5B3E31', skin: '#FDE8D9', dressColor: '#EFC3BE', trimColor: '#FFF7F5', shoeColor: '#D49A8E' },
+      { hairStyle: 'bob', hairColor: '#6E4E3B', skin: '#FCE5D6', dressColor: '#98B296', trimColor: '#F4F7F2', shoeColor: '#6D4E3B' },
+      { hairStyle: 'waveLong', hairColor: '#52382B', skin: '#FDE8D9', dressColor: '#B8B2DC', trimColor: '#F6F4FC', shoeColor: '#8B83B5' },
+      { hairStyle: 'halfUp', hairColor: '#664837', skin: '#FCE5D6', dressColor: '#F3EAE0', trimColor: '#FFFDF9', shoeColor: '#B58D6D' },
+      { hairStyle: 'ponytail', hairColor: '#5E4232', skin: '#FDE8D9', dressColor: '#A9CBE3', trimColor: '#F5FAFE', shoeColor: '#6D8EA8' },
+      { hairStyle: 'waveLong', hairColor: '#4A3327', skin: '#FCE5D6', dressColor: '#37425C', trimColor: '#E5A99C', shoeColor: '#37425C' },
+      { hairStyle: 'braid', hairColor: '#75533E', skin: '#FDE8D9', dressColor: '#F0C4A8', trimColor: '#FFF6EF', shoeColor: '#C98E6B' },
+      { hairStyle: 'waveLong', hairColor: '#583C2E', skin: '#FCE5D6', dressColor: '#D6A1A6', trimColor: '#FDF3F4', shoeColor: '#A87277' },
+      { hairStyle: 'highBun', hairColor: '#4F372B', skin: '#FDE8D9', dressColor: '#EFE4D6', trimColor: '#C7A27C', shoeColor: '#B58D6D' },
+      { hairStyle: 'bob', hairColor: '#614434', skin: '#FCE5D6', dressColor: '#A5C2AE', trimColor: '#F3F8F5', shoeColor: '#6D8C76' }
+    ];
+
+    const SPRITE_CACHE = new Map();
+
+    // 귀엽고 균형 잡힌 2.8등신 손그림 SD SVG 생성기
+    function buildCharacterSvgDataUrl(gender, presetIdx, walkStep = 0, blinking = false, isGroom = false, isBride = false) {
+      const list = gender === 'male' ? MALE_PRESETS : FEMALE_PRESETS;
+      const p = list[presetIdx % list.length];
+      const legOffset = walkStep === 1 ? 3.2 : walkStep === 2 ? -3.2 : 0;
+      const bodyBob = walkStep !== 0 ? -1.4 : 0;
+      const stroke = '#47362C';
+
+      const eyeSvg = blinking
+        ? `<path d="M44 43 Q48.5 45.5 53 43" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>
+           <path d="M67 43 Q71.5 45.5 76 43" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>`
+        : `<g>
+             <ellipse cx="48.5" cy="42.5" rx="4.4" ry="5.2" fill="#3B2B23"/>
+             <circle cx="47.2" cy="40.5" r="1.7" fill="#FFFFFF"/>
+             <circle cx="49.8" cy="44.2" r="0.9" fill="#FFFFFF" opacity="0.85"/>
+             <ellipse cx="71.5" cy="42.5" rx="4.4" ry="5.2" fill="#3B2B23"/>
+             <circle cx="70.2" cy="40.5" r="1.7" fill="#FFFFFF"/>
+             <circle cx="72.8" cy="44.2" r="0.9" fill="#FFFFFF" opacity="0.85"/>
+           </g>`;
+
+      const glassesSvg = gender === 'male' && p.glasses
+        ? `<g stroke="${stroke}" stroke-width="1.8" fill="rgba(255,255,255,0.22)">
+             <rect x="41.5" y="38.5" width="14" height="9" rx="3.2"/>
+             <rect x="64.5" y="38.5" width="14" height="9" rx="3.2"/>
+             <line x1="55.5" y1="42.5" x2="64.5" y2="42.5"/>
+           </g>`
+        : '';
+
+      let backHairSvg = '';
+      let frontHairSvg = '';
+      let outfitSvg = '';
+
+      if (gender === 'female') {
+        if (p.hairStyle === 'bun') {
+          backHairSvg = `<circle cx="60" cy="18" r="10.5" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2"/>`;
+        } else if (p.hairStyle === 'highBun') {
+          backHairSvg = `<circle cx="60" cy="14.5" r="11.5" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2"/>
+                         <path d="M51 17 Q60 21 69 17" fill="none" stroke="${p.trimColor}" stroke-width="1.8" stroke-linecap="round"/>`;
+        } else if (p.hairStyle === 'bob') {
+          backHairSvg = `<path d="M35 37 Q34 57 44 60 L76 60 Q86 57 85 37 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else if (p.hairStyle === 'waveLong') {
+          backHairSvg = `<path d="M34 36 Q31 58 36 78 Q42 82 46 76 L74 76 Q78 82 84 78 Q89 58 86 36 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else if (p.hairStyle === 'halfUp') {
+          backHairSvg = `<path d="M36 37 Q35 62 42 74 L78 74 Q85 62 84 37 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else if (p.hairStyle === 'ponytail') {
+          backHairSvg = `<path d="M77 25 Q93 30 92 48 Q87 45 81 39 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else if (p.hairStyle === 'braid') {
+          backHairSvg = `<path d="M76 28 Q87 40 83 56 Q88 66 82 77" fill="none" stroke="${p.hairColor}" stroke-width="7.5" stroke-linecap="round"/>
+                         <path d="M76 28 Q87 40 83 56 Q88 66 82 77" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`;
+        }
+
+        frontHairSvg = `<path d="M35 38 C35 21, 47 16, 60 16 C73 16, 85 21, 85 38 C80 31, 72 29, 64 35 C58 30, 46 31, 35 38 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M44 23 Q60 19 76 23" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.35"/>`;
+
+        if (isBride) {
+          outfitSvg = `
+            <path d="M45 64 L75 64 L85 104 Q60 109 35 104 Z" fill="#FFFDF9" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M48 64 L60 75 L72 64" fill="none" stroke="#E5C8B8" stroke-width="1.8"/>
+            <path d="M37 22 Q60 8 83 22 L92 86 Q60 94 28 86 Z" fill="rgba(255,255,255,0.28)" stroke="#D8C3B2" stroke-width="1.5"/>
+            <circle cx="33" cy="84" r="4.3" fill="${p.skin}" stroke="${stroke}" stroke-width="1.8"/>
+            <circle cx="87" cy="84" r="4.3" fill="${p.skin}" stroke="${stroke}" stroke-width="1.8"/>
+          `;
+        } else {
+          outfitSvg = `
+            <path d="M45 64 L75 64 L83 98 Q60 103 37 98 Z" fill="${p.dressColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M47 78 Q60 82 73 78" fill="none" stroke="${p.trimColor}" stroke-width="2" stroke-linecap="round"/>
+            <path d="M45 64 L36 74 L43 77 L47 68" fill="${p.dressColor}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M75 64 L84 74 L77 77 L73 68" fill="${p.dressColor}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="38" cy="77" r="4.1" fill="${p.skin}" stroke="${stroke}" stroke-width="1.8"/>
+            <circle cx="82" cy="77" r="4.1" fill="${p.skin}" stroke="${stroke}" stroke-width="1.8"/>
+          `;
+        }
+      } else {
+        if (p.hairStyle === 'parted') {
+          frontHairSvg = `<path d="M35 37 C35 20, 48 16, 61 16 C74 16, 85 21, 85 37 C79 30, 70 28, 63 32 L58 25 C50 28, 41 32, 35 37 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else if (p.hairStyle === 'slick') {
+          frontHairSvg = `<path d="M36 35 C37 19, 50 15, 63 16 C76 17, 85 23, 84 35 C77 27, 65 25, 52 28 C44 30, 39 32, 36 35 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else if (p.hairStyle === 'curly') {
+          frontHairSvg = `<path d="M34 36 C32 27, 38 20, 45 19 C49 14, 60 13, 66 17 C74 14, 84 19, 85 28 C88 32, 86 38, 82 39 C76 31, 67 30, 60 34 C53 30, 42 31, 34 36 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else if (p.hairStyle === 'bangs') {
+          frontHairSvg = `<path d="M35 38 C35 20, 47 16, 60 16 C73 16, 85 20, 85 38 L78 32 L72 37 L66 31 L60 37 L54 31 L48 37 L42 32 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        } else {
+          frontHairSvg = `<path d="M35 37 C35 20, 47 16, 60 16 C73 16, 85 20, 85 37 C78 30, 69 29, 60 34 C51 29, 42 30, 35 37 Z" fill="${p.hairColor}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+        }
+
+        const topFill = isGroom ? '#26282E' : p.topColor;
+        const innerFill = isGroom ? '#FFFDF9' : p.innerColor;
+        outfitSvg = `
+          <rect x="44" y="64" width="32" height="27" rx="8" fill="${topFill}" stroke="${stroke}" stroke-width="2"/>
+          <polygon points="54,64 66,64 60,77" fill="${innerFill}" stroke="${stroke}" stroke-width="1.5"/>
+          ${isGroom ? `<path d="M58.5 68 L61.5 68 L62 82 L60 85 L58 82 Z" fill="#C9A26B"/>` : ''}
+          <path d="M44 66 L36 82 L42 85 L47 73" fill="${topFill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M76 66 L84 82 L78 85 L73 73" fill="${topFill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="38" cy="86.5" r="4.2" fill="${p.skin}" stroke="${stroke}" stroke-width="1.8"/>
+          <circle cx="82" cy="86.5" r="4.2" fill="${p.skin}" stroke="${stroke}" stroke-width="1.8"/>
+        `;
+      }
+
+      const pantsFill = gender === 'male' ? (isGroom ? '#222429' : p.pantsColor) : p.skin;
+      const shoeFill = gender === 'male' ? (isGroom ? '#1E1D20' : p.shoeColor) : p.shoeColor;
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 124" width="120" height="124">
+        <g transform="translate(0, ${bodyBob})">
+          ${backHairSvg}
+          <!-- 다리 & 슈즈 -->
+          <g transform="translate(0, ${legOffset})">
+            <rect x="47" y="88" width="10" height="19" rx="4.5" fill="${pantsFill}" stroke="${stroke}" stroke-width="2"/>
+            <ellipse cx="51" cy="109" rx="7.5" ry="4.5" fill="${shoeFill}" stroke="${stroke}" stroke-width="2"/>
+          </g>
+          <g transform="translate(0, ${-legOffset})">
+            <rect x="63" y="88" width="10" height="19" rx="4.5" fill="${pantsFill}" stroke="${stroke}" stroke-width="2"/>
+            <ellipse cx="69" cy="109" rx="7.5" ry="4.5" fill="${shoeFill}" stroke="${stroke}" stroke-width="2"/>
+          </g>
+          <!-- 상체 의상 -->
+          ${outfitSvg}
+          <!-- 목 -->
+          <rect x="55" y="57" width="10" height="9" rx="3" fill="${p.skin}" stroke="${stroke}" stroke-width="1.8"/>
+          <!-- 둥글고 귀여운 2.8등신 머리 -->
+          <ellipse cx="60" cy="40" rx="25" ry="22.5" fill="${p.skin}" stroke="${stroke}" stroke-width="2.1"/>
+          <!-- 복숭아 볼터치 -->
+          <ellipse cx="42.5" cy="47.5" rx="4.6" ry="2.5" fill="#F29B92" opacity="0.58"/>
+          <ellipse cx="77.5" cy="47.5" rx="4.6" ry="2.5" fill="#F29B92" opacity="0.58"/>
+          <!-- 눈 & 안경 -->
+          ${eyeSvg}
+          ${glassesSvg}
+          <!-- 부드러운 미소 -->
+          <path d="M56.5 49.5 Q60 52.5 63.5 49.5" fill="none" stroke="${stroke}" stroke-width="1.9" stroke-linecap="round"/>
+          <!-- 앞머리 -->
+          ${frontHairSvg}
+        </g>
+      </svg>`;
+
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function getCharacterSprite(gender, presetIdx, walkStep = 0, blinking = false, isGroom = false, isBride = false) {
+      const key = `${gender}_${presetIdx}_${walkStep}_${blinking ? 1 : 0}_${isGroom ? 1 : 0}_${isBride ? 1 : 0}`;
+      if (SPRITE_CACHE.has(key)) {
+        const cached = SPRITE_CACHE.get(key);
+        return cached.complete ? cached : null;
+      }
+      const img = new Image();
+      img.onload = () => {
+        if (document.getElementById('avatarModal') && !document.getElementById('avatarModal').classList.contains('hidden')) {
+          renderAvatarPresetGrid();
+          renderAvatarPreview();
+        }
+      };
+      img.src = buildCharacterSvgDataUrl(gender, presetIdx, walkStep, blinking, isGroom, isBride);
+      SPRITE_CACHE.set(key, img);
+      return img.complete ? img : null;
+    }
+
+    function preloadAllSprites() {
+      for (let i = 0; i < 10; i++) {
+        getCharacterSprite('male', i, 0, false, false, false);
+        getCharacterSprite('male', i, 1, false, false, false);
+        getCharacterSprite('male', i, 0, true, false, false);
+        getCharacterSprite('female', i, 0, false, false, false);
+        getCharacterSprite('female', i, 1, false, false, false);
+        getCharacterSprite('female', i, 0, true, false, false);
+      }
+      getCharacterSprite('male', 9, 0, false, true, false);
+      getCharacterSprite('female', 3, 0, false, false, true);
+    }
+
+    // =========================================================================
+    // 3. 200명 하객 군중 생성 (긴 버진로드 + 좌우 하객석 + 로비 분산 배치)
+    // =========================================================================
+    const NPC_LIST = [];
+
+    function buildNpcList() {
+      NPC_LIST.length = 0;
+
+      // 신랑 / 신부 단상 배치
+      NPC_LIST.push({
+        id: 'groom',
+        name: '강성운',
+        gender: 'male',
+        presetIdx: 9,
+        isGroom: true,
+        isBride: false,
+        x: 502,
+        y: 255,
+        homeX: 502,
+        homeY: 255,
+        roamRadius: 0,
+        walkFrame: 0,
+        animTimer: 0,
+        isBlinking: false,
+        blinkTimer: 2.2,
+        bubble: null,
+        bubbleTimer: Math.random() * 4
+      });
+
+      NPC_LIST.push({
+        id: 'bride',
+        name: '안혜인',
+        gender: 'female',
+        presetIdx: 3,
+        isGroom: false,
+        isBride: true,
+        x: 578,
+        y: 255,
+        homeX: 578,
+        homeY: 255,
+        roamRadius: 0,
+        walkFrame: 0,
+        animTimer: 0,
+        isBlinking: false,
+        blinkTimer: 2.7,
+        bubble: null,
+        bubbleTimer: Math.random() * 4
+      });
+
+      const targetCount = STATE.crowd200Mode ? 198 : 40;
+      let created = 0;
+
+      // 1) 긴 버진로드 양옆 하객석(16열 x 양측 = 최대 128석)
+      const rows = 16;
+      const colsPerSide = 4;
+      for (let r = 0; r < rows && created < targetCount; r++) {
+        const yPos = 430 + r * 78;
+        // 좌측 하객석
+        for (let c = 0; c < colsPerSide && created < targetCount; c++) {
+          const xPos = 225 + c * 46;
+          const gender = (r + c) % 2 === 0 ? 'female' : 'male';
+          const presetIdx = (r * 3 + c * 5 + created) % 10;
+          const name = KOREAN_NAMES[created % KOREAN_NAMES.length] + (created >= KOREAN_NAMES.length ? created : '');
+          NPC_LIST.push({
+            id: 'npc_' + created,
+            name,
+            gender,
+            presetIdx,
+            isGroom: false,
+            isBride: false,
+            isSeated: true,
+            behaviorState: 'seated',
+            x: xPos,
+            y: yPos,
+            homeX: xPos,
+            homeY: yPos,
+            targetX: null,
+            targetY: null,
+            roamRadius: 8,
+            actionTimer: 2 + Math.random() * 6,
+            walkFrame: 0,
+            animTimer: Math.random() * 5,
+            isBlinking: false,
+            blinkTimer: 1.5 + Math.random() * 3,
+            bubble: null,
+            bubbleTimer: 1 + Math.random() * 14
+          });
+          created++;
+        }
+        // 우측 하객석
+        for (let c = 0; c < colsPerSide && created < targetCount; c++) {
+          const xPos = 671 + c * 46;
+          const gender = (r + c + 1) % 2 === 0 ? 'female' : 'male';
+          const presetIdx = (r * 7 + c * 2 + created) % 10;
+          const name = KOREAN_NAMES[(created + 7) % KOREAN_NAMES.length] + (created >= KOREAN_NAMES.length ? created : '');
+          NPC_LIST.push({
+            id: 'npc_' + created,
+            name,
+            gender,
+            presetIdx,
+            isGroom: false,
+            isBride: false,
+            isSeated: true,
+            behaviorState: 'seated',
+            x: xPos,
+            y: yPos,
+            homeX: xPos,
+            homeY: yPos,
+            targetX: null,
+            targetY: null,
+            roamRadius: 8,
+            actionTimer: 2 + Math.random() * 6,
+            walkFrame: 0,
+            animTimer: Math.random() * 5,
+            isBlinking: false,
+            blinkTimer: 1.5 + Math.random() * 3,
+            bubble: null,
+            bubbleTimer: 1 + Math.random() * 14
+          });
+          created++;
+        }
+      }
+
+      // 2) 나머지 하객을 외곽 통로·포토존·방명록/축의금 데스크·하단 가든 로비에 분산 배치
+      const extraZones = [
+        { x: 145, y: 470 }, { x: 145, y: 620 }, { x: 145, y: 770 }, { x: 145, y: 920 },
+        { x: 145, y: 1070 }, { x: 145, y: 1220 }, { x: 145, y: 1370 }, { x: 145, y: 1520 },
+        { x: 935, y: 470 }, { x: 935, y: 620 }, { x: 935, y: 770 }, { x: 935, y: 920 },
+        { x: 935, y: 1070 }, { x: 935, y: 1220 }, { x: 935, y: 1370 }, { x: 935, y: 1520 },
+        { x: 260, y: 1730 }, { x: 350, y: 1750 }, { x: 440, y: 1740 }, { x: 640, y: 1740 },
+        { x: 730, y: 1750 }, { x: 820, y: 1730 }, { x: 250, y: 1940 }, { x: 360, y: 1960 },
+        { x: 470, y: 1950 }, { x: 610, y: 1950 }, { x: 720, y: 1960 }, { x: 830, y: 1940 },
+        { x: 310, y: 2050 }, { x: 430, y: 2065 }, { x: 540, y: 2055 }, { x: 650, y: 2065 },
+        { x: 770, y: 2050 }, { x: 245, y: 310 }, { x: 835, y: 310 }, { x: 245, y: 1840 },
+        { x: 785, y: 1840 }, { x: 445, y: 375 }, { x: 635, y: 375 }, { x: 445, y: 1640 },
+        { x: 635, y: 1640 }, { x: 185, y: 1670 }, { x: 895, y: 1670 }, { x: 540, y: 1920 }
+      ];
+
+      let zoneIdx = 0;
+      while (created < targetCount) {
+        const z = extraZones[zoneIdx % extraZones.length];
+        const lap = Math.floor(zoneIdx / extraZones.length);
+        const jitterX = ((created * 19) % 29) - 14 + lap * 12;
+        const jitterY = ((created * 23) % 29) - 14;
+        const xPos = Math.max(95, Math.min(STATE.world.width - 95, z.x + jitterX));
+        const yPos = Math.max(290, Math.min(STATE.world.height - 95, z.y + jitterY));
+        const gender = created % 2 === 0 ? 'male' : 'female';
+        const presetIdx = (created * 4 + zoneIdx) % 10;
+        const name = KOREAN_NAMES[(created + 13) % KOREAN_NAMES.length] + (created >= KOREAN_NAMES.length ? created : '');
+
+        NPC_LIST.push({
+          id: 'npc_' + created,
+          name,
+          gender,
+          presetIdx,
+          isGroom: false,
+          isBride: false,
+          isSeated: false,
+          behaviorState: 'roaming',
+          x: xPos,
+          y: yPos,
+          homeX: xPos,
+          homeY: yPos,
+          targetX: null,
+          targetY: null,
+          roamRadius: 48,
+          actionTimer: 0.8 + Math.random() * 2.5,
+          walkFrame: 0,
+          animTimer: Math.random() * 5,
+          isBlinking: false,
+          blinkTimer: 1.4 + Math.random() * 3.2,
+          bubble: null,
+          bubbleTimer: 2 + Math.random() * 18
+        });
+        created++;
+        zoneIdx++;
+      }
+
+      updateCrowdCounterUI();
+    }
+
+    // 모든 하객석 좌석 목록 및 빈 자리 탐색 헬퍼
+    function getAllSeatSlots() {
+      const slots = [];
+      const rows = 16;
+      const colsPerSide = 4;
+      for (let r = 0; r < rows; r++) {
+        const yPos = 430 + r * 78;
+        for (let c = 0; c < colsPerSide; c++) {
+          slots.push({ x: 225 + c * 46, y: yPos });
+          slots.push({ x: 671 + c * 46, y: yPos });
+        }
+      }
+      return slots;
+    }
+
+    function findEmptySeatForNpc(npc) {
+      const allSlots = getAllSeatSlots();
+      const candidates = allSlots.filter((slot) => {
+        const occupiedByNpc = NPC_LIST.some(
+          (other) => other.id !== npc.id && Math.hypot(other.x - slot.x, other.y - slot.y) < 22
+        );
+        const occupiedByPlayer =
+          STATE.entered && Math.hypot(STATE.player.x - slot.x, STATE.player.y - slot.y) < 24;
+        return !occupiedByNpc && !occupiedByPlayer;
+      });
+      if (!candidates.length) return null;
+      candidates.sort(
+        (a, b) => Math.hypot(a.x - npc.x, a.y - npc.y) - Math.hypot(b.x - npc.x, b.y - npc.y)
+      );
+      const pool = candidates.slice(0, Math.min(5, candidates.length));
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function pickNearbyRoamTarget(npc) {
+      const rad = npc.roamRadius || 48;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 14 + Math.random() * rad;
+        const tx = Math.max(95, Math.min(STATE.world.width - 95, npc.homeX + Math.cos(ang) * dist));
+        const ty = Math.max(290, Math.min(STATE.world.height - 95, npc.homeY + Math.sin(ang) * dist));
+        // 버진로드 중앙 러너(x: 458~622, y: 305~1860)는 과도하게 가로막지 않도록 회피
+        const onAisle = tx > 455 && tx < 625 && ty > 305 && ty < 1860;
+        if (!onAisle) {
+          return { x: tx, y: ty };
+        }
+      }
+      return {
+        x: Math.max(95, Math.min(STATE.world.width - 95, npc.homeX + ((Math.random() - 0.5) * 32))),
+        y: Math.max(290, Math.min(STATE.world.height - 95, npc.homeY + ((Math.random() - 0.5) * 32)))
+      };
+    }
+
+    function updateCrowdBehaviors(npc, dt) {
+      if (npc.isGroom || npc.isBride) {
+        npc.walkFrame = 0;
+        return;
+      }
+
+      // 착석 중인 하객이 간혹 일어나 주변을 서성일 수 있도록 확률 부여
+      if (npc.behaviorState === 'seated') {
+        npc.walkFrame = 0;
+        npc.actionTimer -= dt;
+        if (npc.actionTimer <= 0) {
+          if (Math.random() < 0.22) {
+            npc.behaviorState = 'roaming';
+            npc.isSeated = false;
+            npc.homeX = npc.x;
+            npc.homeY = npc.y;
+            const pt = pickNearbyRoamTarget(npc);
+            npc.targetX = pt.x;
+            npc.targetY = pt.y;
+            npc.actionTimer = 1.5 + Math.random() * 2.5;
+          } else {
+            npc.actionTimer = 5 + Math.random() * 10;
+          }
+        }
+        return;
+      }
+
+      // 미착석(서성이는) 하객: 빈 좌석이 생기면 찾아 앉거나 주변을 천천히 거닒
+      if (npc.targetX !== null && npc.targetY !== null) {
+        const toX = npc.targetX - npc.x;
+        const toY = npc.targetY - npc.y;
+        const dist = Math.hypot(toX, toY);
+        const speed = npc.behaviorState === 'moving_to_seat' ? 72 : 42;
+
+        if (dist > 4) {
+          const step = Math.min(dist, speed * dt);
+          npc.x += (toX / dist) * step;
+          npc.y += (toY / dist) * step;
+          npc.animTimer += dt;
+          npc.walkFrame = Math.floor(npc.animTimer * 6) % 2 === 0 ? 1 : 2;
+        } else {
+          npc.x = npc.targetX;
+          npc.y = npc.targetY;
+          npc.targetX = null;
+          npc.targetY = null;
+          npc.walkFrame = 0;
+
+          if (npc.behaviorState === 'moving_to_seat') {
+            npc.behaviorState = 'seated';
+            npc.isSeated = true;
+            npc.homeX = npc.x;
+            npc.homeY = npc.y;
+            npc.actionTimer = 6 + Math.random() * 12;
+          } else {
+            npc.actionTimer = 1.2 + Math.random() * 2.8;
+          }
+        }
+        return;
+      }
+
+      npc.walkFrame = 0;
+      npc.actionTimer -= dt;
+      if (npc.actionTimer <= 0) {
+        // 35% 확률로 주변 빈 의자를 찾아 착석, 나머지는 주변을 조금씩 서성임
+        if (Math.random() < 0.35) {
+          const seat = findEmptySeatForNpc(npc);
+          if (seat) {
+            npc.behaviorState = 'moving_to_seat';
+            npc.targetX = seat.x;
+            npc.targetY = seat.y;
+            return;
+          }
+        }
+        const pt = pickNearbyRoamTarget(npc);
+        npc.behaviorState = 'roaming';
+        npc.targetX = pt.x;
+        npc.targetY = pt.y;
+        npc.actionTimer = 1.5 + Math.random() * 3.0;
+      }
+    }
+
+    // =========================================================================
+    // 4. 아바타 선택 그리드 · 프리뷰 · 인원 토글 UI
+    // =========================================================================
+    function updateCrowdCounterUI() {
+      const countEl = document.getElementById('crowdCountText');
+      if (!countEl) return;
+      const baseCount = STATE.crowd200Mode ? 200 : 42;
+      const total = STATE.entered ? baseCount + 1 : baseCount;
+      countEl.textContent = `${total}명`;
+    }
+
+    function toggleCrowdMode() {
+      STATE.crowd200Mode = !STATE.crowd200Mode;
+      buildNpcList();
+      showToast(
+        STATE.crowd200Mode
+          ? '200명 하객 입장 모드로 전환되었습니다.'
+          : '소규모 하객 모드로 전환되었습니다.'
+      );
+    }
+
+      function selectGender(gender) {
+      STATE.player.gender = gender === 'male' ? 'male' : 'female';
+      const femaleBtn = document.getElementById('genderFemaleBtn');
+      const maleBtn = document.getElementById('genderMaleBtn');
+      if (femaleBtn && maleBtn) {
+        if (STATE.player.gender === 'female') {
+          femaleBtn.className =
+            'py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#c6985e] text-[#1a1310] border-[#c6985e]';
+          maleBtn.className =
+            'py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#1b1412]/70 text-[#e6cfa9] border-[#d6b482]/30';
+        } else {
+          maleBtn.className =
+            'py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#c6985e] text-[#1a1310] border-[#c6985e]';
+          femaleBtn.className =
+            'py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#1b1412]/70 text-[#e6cfa9] border-[#d6b482]/30';
+        }
+      }
+      renderAvatarPresetGrid();
+      renderAvatarPreview();
+    }
+
+    function selectPreset(idx) {
+      STATE.player.presetIdx = idx;
+      renderAvatarPresetGrid();
+      renderAvatarPreview();
+    }
+
+    function renderAvatarPresetGrid() {
+      const grid = document.getElementById('avatarPresetGrid');
+      if (!grid) return;
+
+      const presets = STATE.player.gender === 'male' ? MALE_PRESETS : FEMALE_PRESETS;
+      grid.innerHTML = '';
+
+      presets.forEach((_, idx) => {
+        const isSelected = STATE.player.presetIdx === idx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectPreset(idx);
+        btn.className = `aspect-square rounded-2xl border p-1 flex items-center justify-center transition active:scale-95 ${
+          isSelected
+            ? 'bg-[#fbf4ea] border-[#e2bc82] ring-2 ring-[#e2bc82]/60'
+            : 'bg-[#f6efe5]/95 border-[#d6b482]/35 hover:bg-[#fffaf2]'
+        }`;
+
+        const thumb = document.createElement('img');
+        thumb.alt = `스타일 ${idx + 1}`;
+        thumb.className = 'w-full h-full object-contain pointer-events-none';
+        const cached = getCharacterSprite(STATE.player.gender, idx, 0, false, false, false);
+        thumb.src = cached
+          ? cached.src
+          : buildCharacterSvgDataUrl(STATE.player.gender, idx, 0, false, false, false);
+
+        btn.appendChild(thumb);
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderAvatarPreview() {
+      const canvas = document.getElementById('avatarPreviewCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 은은한 배경 원형 하이라이트
+      ctx.fillStyle = '#FBF2E8';
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, canvas.height * 0.56, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sprite = getCharacterSprite(
+        STATE.player.gender,
+        STATE.player.presetIdx,
+        0,
+        false,
+        false,
+        false
+      );
+      if (sprite) {
+        ctx.drawImage(sprite, 12, 14, 104, 118);
+      }
+    }
+
+    function openAvatarModal() {
+      const modal = document.getElementById('avatarModal');
+      const closeBtn = document.getElementById('closeAvatarModalBtn');
+      const nickInput = document.getElementById('nicknameInput');
+      if (nickInput && STATE.entered && STATE.player.name !== '하객님') {
+        nickInput.value = STATE.player.name;
+      }
+      if (closeBtn) {
+        closeBtn.classList.toggle('hidden', !STATE.entered);
+      }
+      selectGender(STATE.player.gender);
+      renderAvatarPresetGrid();
+      renderAvatarPreview();
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeAvatarModal() {
+      if (!STATE.entered) return;
+      const modal = document.getElementById('avatarModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function enterWeddingHall() {
+      const nickInput = document.getElementById('nicknameInput');
+      const rawName = nickInput ? nickInput.value.trim() : '';
+      STATE.player.name = rawName || '하객님';
+      STATE.player.x = 540;
+      STATE.player.y = 1780;
+      STATE.player.targetX = null;
+      STATE.player.targetY = null;
+      STATE.camera.x = 540;
+      STATE.camera.y = 1680;
+      STATE.entered = true;
+
+      updateCrowdCounterUI();
+
+      const modal = document.getElementById('avatarModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      showToast(`${STATE.player.name}님, 웨딩홀에 입장하셨습니다! 💐`);
+    }
+
+    // =========================================================================
+    // 5. 캔버스 세팅 & 웅장한 석조 다크 홀 + 버진로드 밀집 플라워 렌더링
+    // =========================================================================
+    const canvas = document.getElementById('worldCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function getViewScale() {
+      const w = window.innerWidth;
+      if (w < 480) return 0.85;
+      if (w < 768) return 0.95;
+      return 1.05;
+    }
+
+    function resizeCanvas() {
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initAmbientPetals() {
+      STATE.ambientPetals = [];
+      const petalColors = [
+        'rgba(245, 214, 198, 0.55)',
+        'rgba(232, 184, 174, 0.45)',
+        'rgba(247, 224, 176, 0.5)'
+      ];
+      for (let i = 0; i < 24; i++) {
+        STATE.ambientPetals.push({
+          x: Math.random() * STATE.world.width,
+          y: Math.random() * STATE.world.height,
+          vx: (Math.random() - 0.5) * 14,
+          vy: 14 + Math.random() * 18,
+          r: 2 + Math.random() * 2.2,
+          sway: Math.random() * Math.PI * 2,
+          color: petalColors[i % petalColors.length]
+        });
+      }
+    }
+
+    // 고급스러운 다채로운 플라워 클러스터 (버진로드 밀집 연출용: 피오니·로즈·달리아·화이트블라썸·골드스프레이)
+    function drawVariedFlowerCluster(cx, cy, scale = 1, angle = 0, variantSeed = 0) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      const palettes = [
+        { primary: '#F5E4E8', secondary: '#E2B6C0', center: '#E7C382', leaf: '#4E6B52' },
+        { primary: '#F9F3E6', secondary: '#E5CFA8', center: '#C89B54', leaf: '#577358' },
+        { primary: '#E8DDF2', secondary: '#C4B2D8', center: '#E8C584', leaf: '#48634E' },
+        { primary: '#F7E7DC', secondary: '#E3B89E', center: '#D4A45A', leaf: '#526E55' }
+      ];
+      const pal = palettes[Math.abs(variantSeed) % palettes.length];
+
+      // 뒷쪽 잎사귀
+      ctx.fillStyle = pal.leaf;
+      [-0.75, 0.75].forEach((dir) => {
+        ctx.save();
+        ctx.rotate(dir * 0.65);
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 5.5, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 메인 꽃송이(겹꽃잎 로즈/피오니 형태)
+      const petals = 7;
+      for (let i = 0; i < petals; i++) {
+        const ang = (Math.PI * 2 * i) / petals + (variantSeed % 3) * 0.2;
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.fillStyle = i % 2 === 0 ? pal.primary : pal.secondary;
+        ctx.beginPath();
+        ctx.ellipse(0, -7.5, 5.8, 8.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 꽃 중심부 & 골드 포인트
+      ctx.fillStyle = pal.center;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFF7E4';
+      ctx.beginPath();
+      ctx.arc(-1.2, -1.2, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 보조 작은 꽃봉오리 2개
+      [-1, 1].forEach((side) => {
+        const bx = side * 14;
+        const by = side === -1 ? -6 : 6;
+        ctx.fillStyle = pal.primary;
+        ctx.beginPath();
+        ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = pal.center;
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    // 다단 크리스탈 & 샴페인 골드 샹들리에 드로잉 헬퍼
+    function drawLuxuryChandelier(cx, cy, radius = 36, seed = 0, isMain = false) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // 은은한 샴페인 골드 & 웜 앰버 할로 광원
+      const haloR = radius * (isMain ? 5.6 : 4.5);
+      const halo = ctx.createRadialGradient(0, 4, radius * 0.12, 0, 4, haloR);
+      halo.addColorStop(0, isMain ? 'rgba(255, 232, 184, 0.42)' : 'rgba(255, 222, 166, 0.28)');
+      halo.addColorStop(0.45, 'rgba(218, 174, 112, 0.12)');
+      halo.addColorStop(1, 'rgba(218, 174, 112, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 4, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 천장 체인 / 서스펜션 로드
+      const chainTop = -radius * (isMain ? 1.55 : 1.35);
+      ctx.strokeStyle = 'rgba(232, 198, 138, 0.55)';
+      ctx.lineWidth = isMain ? 2 : 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, chainTop);
+      ctx.lineTo(0, -radius * 0.35);
+      ctx.stroke();
+
+      // 상단 크라운 캐노피
+      ctx.fillStyle = '#D8B072';
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.24, -radius * 0.35);
+      ctx.lineTo(0, -radius * 0.62);
+      ctx.lineTo(radius * 0.24, -radius * 0.35);
+      ctx.closePath();
+      ctx.fill();
+
+      // 상단 링 & 하단 티어 링 타원 투영
+      const drawTierRing = (rx, ry, yOff, lineW) => {
+        ctx.strokeStyle = 'rgba(240, 210, 156, 0.85)';
+        ctx.lineWidth = lineW;
+        ctx.beginPath();
+        ctx.ellipse(0, yOff, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 링 내부 골드 리브
+        ctx.strokeStyle = 'rgba(212, 172, 110, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(0, yOff, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      };
+
+      const upperRx = radius * 0.68;
+      const upperRy = radius * 0.28;
+      const lowerRx = radius * 1.05;
+      const lowerRy = radius * 0.44;
+      const lowerY = radius * 0.24;
+
+      // 상·하단 링을 잇는 골드 암 & 크리스탈 드롭 가랜드
+      const spokeCount = isMain ? 10 : 8;
+      for (let i = 0; i < spokeCount; i++) {
+        const ang = (Math.PI * 2 * i) / spokeCount + seed * 0.25;
+        const ux = Math.cos(ang) * upperRx;
+        const uy = -radius * 0.14 + Math.sin(ang) * upperRy;
+        const lx = Math.cos(ang) * lowerRx;
+        const ly = lowerY + Math.sin(ang) * lowerRy;
+
+        // 곡선 암 & 크리스탈 프리즘 드롭
+        ctx.strokeStyle = 'rgba(228, 192, 134, 0.5)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(ux, uy);
+        ctx.quadraticCurveTo((ux + lx) * 0.55, (uy + ly) * 0.5 - 4, lx, ly);
+        ctx.stroke();
+
+        // 크리스탈 프리즘 펜던트 (다이아몬드/티어드롭 광채)
+        const dropY = ly + radius * 0.24;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 232, 0.88)' : 'rgba(245, 216, 164, 0.75)';
+        ctx.beginPath();
+        ctx.moveTo(lx, ly + 2);
+        ctx.lineTo(lx + 3.2, (ly + dropY) * 0.5);
+        ctx.lineTo(lx, dropY);
+        ctx.lineTo(lx - 3.2, (ly + dropY) * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // 촛불 스탠드 & 빛망울
+        ctx.fillStyle = '#F3D7A4';
+        ctx.fillRect(lx - 1.3, ly - 7, 2.6, 7);
+
+        const flameGlow = ctx.createRadialGradient(lx, ly - 9.5, 0.5, lx, ly - 9.5, isMain ? 9 : 7);
+        flameGlow.addColorStop(0, '#FFFDF5');
+        flameGlow.addColorStop(0.45, 'rgba(255, 218, 145, 0.7)');
+        flameGlow.addColorStop(1, 'rgba(255, 200, 120, 0)');
+        ctx.fillStyle = flameGlow;
+        ctx.beginPath();
+        ctx.arc(lx, ly - 9.5, isMain ? 9 : 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawTierRing(upperRx, upperRy, -radius * 0.14, 1.5);
+      drawTierRing(lowerRx, lowerRy, lowerY, isMain ? 2.1 : 1.7);
+
+      // 중앙 크리스탈 코어 피니얼
+      const coreGrad = ctx.createLinearGradient(0, -radius * 0.35, 0, lowerY + radius * 0.35);
+      coreGrad.addColorStop(0, '#FFF8E7');
+      coreGrad.addColorStop(0.5, '#D9AF6E');
+      coreGrad.addColorStop(1, '#7A582C');
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius * 0.35);
+      ctx.lineTo(radius * 0.16, lowerY * 0.5);
+      ctx.lineTo(0, lowerY + radius * 0.34);
+      ctx.lineTo(-radius * 0.16, lowerY * 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 웅장한 석조 필라스터 & 아치 드로잉 헬퍼
+    function drawGrandStoneColumn(x, y, w, h) {
+      const stoneGrad = ctx.createLinearGradient(x, y, x + w, y);
+      stoneGrad.addColorStop(0, '#231E1C');
+      stoneGrad.addColorStop(0.35, '#3A322E');
+      stoneGrad.addColorStop(0.7, '#2A2320');
+      stoneGrad.addColorStop(1, '#1A1513');
+
+      ctx.fillStyle = stoneGrad;
+      ctx.strokeStyle = 'rgba(218, 186, 140, 0.26)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // 석조 세로 홈(플루팅) 디테일
+      ctx.strokeStyle = 'rgba(12, 9, 8, 0.55)';
+      ctx.lineWidth = 1.5;
+      const flutes = 3;
+      for (let i = 1; i <= flutes; i++) {
+        const fx = x + (w * i) / (flutes + 1);
+        ctx.beginPath();
+        ctx.moveTo(fx, y + 12);
+        ctx.lineTo(fx, y + h - 12);
+        ctx.stroke();
+      }
+
+      // 상·하단 석조 캐피탈 & 베이스 몰딩
+      ctx.fillStyle = '#3E3530';
+      ctx.fillRect(x - 4, y, w + 8, 10);
+      ctx.fillRect(x - 4, y + h - 10, w + 8, 10);
+    }
+
+    function drawGardenHallBackground() {
+      const { width: W, height: H } = STATE.world;
+
+      // 1. 웅장한 다크 스톤 & 에스프레소 홀 플로어
+      const floorGrad = ctx.createLinearGradient(0, 0, 0, H);
+      floorGrad.addColorStop(0, '#120E0C');
+      floorGrad.addColorStop(0.45, '#191412');
+      floorGrad.addColorStop(1, '#100C0B');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 대형 석조 슬래브 격자 라인
+      ctx.strokeStyle = 'rgba(216, 184, 138, 0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 108) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= H; y += 108) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      // 2. 메인 석조 성전 상부 스포트라이트 & 핀조명 광원
+      const stageBeam = ctx.createRadialGradient(W * 0.5, 210, 30, W * 0.5, 290, 560);
+      stageBeam.addColorStop(0, 'rgba(250, 222, 174, 0.32)');
+      stageBeam.addColorStop(0.5, 'rgba(210, 168, 112, 0.11)');
+      stageBeam.addColorStop(1, 'rgba(196, 158, 108, 0)');
+      ctx.fillStyle = stageBeam;
+      ctx.fillRect(0, 0, W, 860);
+
+      // 메인 홀 상단에서 내려오는 은은한 라이트 빔
+      const lightShaft = ctx.createLinearGradient(W * 0.5, 95, W * 0.5, 420);
+      lightShaft.addColorStop(0, 'rgba(255, 232, 188, 0.16)');
+      lightShaft.addColorStop(0.65, 'rgba(232, 194, 136, 0.05)');
+      lightShaft.addColorStop(1, 'rgba(232, 194, 136, 0)');
+      ctx.fillStyle = lightShaft;
+      ctx.beginPath();
+      ctx.moveTo(430, 96);
+      ctx.lineTo(650, 96);
+      ctx.lineTo(745, 420);
+      ctx.lineTo(335, 420);
+      ctx.closePath();
+      ctx.fill();
+
+      for (let ly = 440; ly <= 1780; ly += 268) {
+        [-1, 1].forEach((side) => {
+          const lx = W * 0.5 + side * 145;
+          const pinGrad = ctx.createRadialGradient(lx, ly, 4, lx, ly, 150);
+          pinGrad.addColorStop(0, 'rgba(246, 214, 164, 0.14)');
+          pinGrad.addColorStop(1, 'rgba(246, 214, 164, 0)');
+          ctx.fillStyle = pinGrad;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 150, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 3. 화면 주변에는 꽃을 두지 않고, 웅장한 다크 석조 성벽과 석조 기둥, 샹들리에 & 불빛 배치
+      ctx.fillStyle = 'rgba(13, 10, 9, 0.88)';
+      ctx.fillRect(0, 0, 92, H);
+      ctx.fillRect(W - 92, 0, 92, H);
+
+      ctx.strokeStyle = 'rgba(216, 184, 138, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(92, 0);
+      ctx.lineTo(92, H);
+      ctx.moveTo(W - 92, 0);
+      ctx.lineTo(W - 92, H);
+      ctx.stroke();
+
+      for (let py = 120; py < H - 140; py += 260) {
+        drawGrandStoneColumn(24, py, 36, 170);
+        drawGrandStoneColumn(W - 60, py, 36, 170);
+
+        // 화면 주변 석조 기둥 옆 따뜻한 월 램프 불빛
+        [-1, 1].forEach((side) => {
+          const lampX = side === -1 ? 74 : W - 74;
+          const lampY = py + 72;
+          const lampGlow = ctx.createRadialGradient(lampX, lampY, 2, lampX, lampY, 96);
+          lampGlow.addColorStop(0, 'rgba(255, 214, 148, 0.34)');
+          lampGlow.addColorStop(0.55, 'rgba(224, 172, 102, 0.11)');
+          lampGlow.addColorStop(1, 'rgba(224, 172, 102, 0)');
+          ctx.fillStyle = lampGlow;
+          ctx.beginPath();
+          ctx.arc(lampX, lampY, 96, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFE4B5';
+          ctx.beginPath();
+          ctx.arc(lampX, lampY, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 화면 주변(좌우 외곽 라인 & 로비 상단/하단) 샹들리에 모형 및 불빛
+      const perimeterChandeliers = [
+        { x: 126, y: 235, r: 30 },
+        { x: W - 126, y: 235, r: 30 },
+        { x: 126, y: 780, r: 33 },
+        { x: W - 126, y: 780, r: 33 },
+        { x: 126, y: 1320, r: 33 },
+        { x: W - 126, y: 1320, r: 33 },
+        { x: 126, y: 1860, r: 31 },
+        { x: W - 126, y: 1860, r: 31 },
+        { x: 270, y: 2075, r: 28 },
+        { x: W - 270, y: 2075, r: 28 }
+      ];
+
+      perimeterChandeliers.forEach((ch, idx) => {
+        drawLuxuryChandelier(ch.x, ch.y, ch.r, idx, false);
+      });
+
+      // 4. 메인 홀: 고풍스러운 석조 성전 파사드·이중 아치·코퍼드 단상·중앙 크리스탈 샹들리에
+      const templeBack = ctx.createLinearGradient(270, 88, 810, 314);
+      templeBack.addColorStop(0, '#161210');
+      templeBack.addColorStop(0.5, '#261F1B');
+      templeBack.addColorStop(1, '#161210');
+      ctx.fillStyle = templeBack;
+      ctx.strokeStyle = 'rgba(228, 194, 142, 0.52)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(270, 88, 540, 224, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // 메인 성전 상단 페디먼트(삼각 석조 박공) & 샴페인 골드 몰딩
+      ctx.fillStyle = '#241D19';
+      ctx.strokeStyle = 'rgba(232, 198, 144, 0.58)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(298, 128);
+      ctx.lineTo(540, 92);
+      ctx.lineTo(782, 128);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 메인 홀 중심 깊은 석조 리세스 & 이중 아치 프레임
+      const recessGrad = ctx.createLinearGradient(0, 128, 0, 300);
+      recessGrad.addColorStop(0, 'rgba(12, 9, 8, 0.85)');
+      recessGrad.addColorStop(0.6, 'rgba(34, 27, 23, 0.65)');
+      recessGrad.addColorStop(1, 'rgba(22, 17, 15, 0.9)');
+      ctx.fillStyle = recessGrad;
+      ctx.beginPath();
+      ctx.moveTo(368, 298);
+      ctx.lineTo(368, 196);
+      ctx.quadraticCurveTo(368, 126, 540, 126);
+      ctx.quadraticCurveTo(712, 126, 712, 196);
+      ctx.lineTo(712, 298);
+      ctx.closePath();
+      ctx.fill();
+
+      // 외곽 석조 아치 라인
+      ctx.strokeStyle = 'rgba(232, 198, 144, 0.45)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(362, 298);
+      ctx.lineTo(362, 194);
+      ctx.quadraticCurveTo(362, 120, 540, 120);
+      ctx.quadraticCurveTo(718, 120, 718, 194);
+      ctx.lineTo(718, 298);
+      ctx.stroke();
+
+      // 내부 섬세한 골드 아치 라인
+      ctx.strokeStyle = 'rgba(232, 198, 144, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(382, 298);
+      ctx.lineTo(382, 198);
+      ctx.quadraticCurveTo(382, 138, 540, 138);
+      ctx.quadraticCurveTo(698, 138, 698, 198);
+      ctx.lineTo(698, 298);
+      ctx.stroke();
+
+      // 메인 홀 상단 웅장한 다단 크리스탈 샹들리에 & 빛 효과
+      drawLuxuryChandelier(540, 158, 46, 2, true);
+
+      // 메인 홀 좌우 석조 니치 & 샴페인 골드 캔들 스탠드 모형
+      [-1, 1].forEach((dir) => {
+        const nx = 540 + dir * 138;
+        const ny = 212;
+
+        ctx.fillStyle = 'rgba(15, 11, 10, 0.72)';
+        ctx.strokeStyle = 'rgba(226, 190, 136, 0.36)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(nx - 22, ny - 44, 44, 82, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        // 스탠드 받침대 & 3단 촛대
+        ctx.strokeStyle = 'rgba(234, 200, 146, 0.75)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(nx, ny + 26);
+        ctx.lineTo(nx, ny - 6);
+        ctx.moveTo(nx - 11, ny - 6);
+        ctx.lineTo(nx + 11, ny - 6);
+        ctx.stroke();
+
+        [-11, 0, 11].forEach((ox, cIdx) => {
+          const cyOff = cIdx === 1 ? -14 : -10;
+          ctx.fillStyle = '#F5DEB3';
+          ctx.fillRect(nx + ox - 1.2, ny + cyOff, 2.4, 6);
+          const cg = ctx.createRadialGradient(nx + ox, ny + cyOff - 2, 0.5, nx + ox, ny + cyOff - 2, 10);
+          cg.addColorStop(0, '#FFFDF5');
+          cg.addColorStop(0.5, 'rgba(255, 214, 138, 0.55)');
+          cg.addColorStop(1, 'rgba(255, 200, 115, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(nx + ox, ny + cyOff - 2, 10, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+
+      // 메인 단상 좌우 웅장한 석조 기둥
+      drawGrandStoneColumn(312, 128, 30, 174);
+      drawGrandStoneColumn(738, 128, 30, 174);
+
+      // 단상 앞쪽 석조 계단 단차
+      for (let step = 0; step < 3; step++) {
+        const sy = 294 + step * 7;
+        const sw = 440 + step * 18;
+        const sx = 540 - sw / 2;
+        ctx.fillStyle = step === 0 ? '#352B26' : step === 1 ? '#29211D' : '#1F1916';
+        ctx.strokeStyle = 'rgba(218, 184, 136, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(sx, sy, sw, 7, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 5. 길게 뻗은 다크 벨벳 & 샴페인 골드 버진로드 러너 (y: 315 ~ 1865)
+      const runnerGrad = ctx.createLinearGradient(0, 315, 0, 1865);
+      runnerGrad.addColorStop(0, '#2C1F1A');
+      runnerGrad.addColorStop(0.5, '#221814');
+      runnerGrad.addColorStop(1, '#18110E');
+      ctx.fillStyle = runnerGrad;
+      ctx.beginPath();
+      ctx.roundRect(458, 315, 164, 1550, 12);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(224, 188, 134, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(466, 323, 148, 1534);
+
+      ctx.strokeStyle = 'rgba(224, 188, 134, 0.16)';
+      ctx.setLineDash([7, 9]);
+      ctx.beginPath();
+      ctx.moveTo(540, 336);
+      ctx.lineTo(540, 1845);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 버진로드 양옆에 꽃을 빼곡히 배치 (38개 스텝 × 좌우 = 총 76개 다채로운 플라워 클러스터)
+      for (let i = 0; i < 38; i++) {
+        const fy = 336 + i * 40;
+        [-1, 1].forEach((dir, sIdx) => {
+          const fx = 540 + dir * (90 + (i % 2) * 8);
+          const seed = i * 3 + sIdx;
+
+          if (i % 3 === 0) {
+            const glow = ctx.createRadialGradient(fx, fy, 2, fx, fy, 34);
+            glow.addColorStop(0, 'rgba(247, 214, 162, 0.18)');
+            glow.addColorStop(1, 'rgba(247, 214, 162, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 34, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          drawVariedFlowerCluster(
+            fx,
+            fy,
+            0.78 + (i % 3) * 0.11,
+            dir * (0.2 + (i % 4) * 0.14),
+            seed
+          );
+        });
+      }
+
+      // 6. 좌우 16열 다크 시트 & 골드 포인트 라인
+      for (let r = 0; r < 16; r++) {
+        const by = 438 + r * 78;
+        ctx.fillStyle = 'rgba(42, 31, 26, 0.85)';
+        ctx.strokeStyle = 'rgba(214, 178, 126, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(205, by, 195, 11, 5);
+        ctx.roundRect(680, by, 195, 11, 5);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function updateSimulation(dt) {
+      // 배경 꽃잎 이동
+      STATE.ambientPetals.forEach((p) => {
+        p.sway += dt * 1.8;
+        p.x += (p.vx + Math.cos(p.sway) * 10) * dt;
+        p.y += p.vy * dt;
+        if (p.y > STATE.world.height) {
+          p.y = -10;
+          p.x = Math.random() * STATE.world.width;
+        }
+        if (p.x < 0) p.x = STATE.world.width;
+        if (p.x > STATE.world.width) p.x = 0;
+      });
+
+      // 클릭/터치 파티클
+      for (let i = STATE.particles.length - 1; i >= 0; i--) {
+        const pt = STATE.particles[i];
+        pt.life -= dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        if (pt.life <= 0) STATE.particles.splice(i, 1);
+      }
+
+      // 플레이어 이동 처리
+      const p = STATE.player;
+      let dx = 0;
+      let dy = 0;
+      if (STATE.keys.left) dx -= 1;
+      if (STATE.keys.right) dx += 1;
+      if (STATE.keys.up) dy -= 1;
+      if (STATE.keys.down) dy += 1;
+
+      let moving = false;
+      if (dx !== 0 || dy !== 0) {
+        p.targetX = null;
+        p.targetY = null;
+        const len = Math.hypot(dx, dy) || 1;
+        p.x += (dx / len) * p.speed * dt;
+        p.y += (dy / len) * p.speed * dt;
+        moving = true;
+      } else if (p.targetX !== null && p.targetY !== null) {
+        const toX = p.targetX - p.x;
+        const toY = p.targetY - p.y;
+        const dist = Math.hypot(toX, toY);
+        if (dist > 6) {
+          p.x += (toX / dist) * p.speed * dt;
+          p.y += (toY / dist) * p.speed * dt;
+          moving = true;
+        } else {
+          p.targetX = null;
+          p.targetY = null;
+        }
+      }
+
+      p.x = Math.max(80, Math.min(STATE.world.width - 80, p.x));
+      p.y = Math.max(245, Math.min(STATE.world.height - 80, p.y));
+
+      if (moving) {
+        p.walkFrame = Math.floor(performance.now() / 160) % 2 === 0 ? 1 : 2;
+      } else {
+        p.walkFrame = 0;
+      }
+
+      // 눈 깜빡임 & 말풍선 타이머
+      p.blinkTimer -= dt;
+      if (p.blinkTimer <= 0) {
+        p.isBlinking = !p.isBlinking;
+        p.blinkTimer = p.isBlinking ? 0.14 : 2.2 + Math.random() * 2.5;
+      }
+
+      if (p.bubbleTimer > 0) {
+        p.bubbleTimer -= dt;
+        if (p.bubbleTimer <= 0) p.bubble = null;
+      }
+
+      // NPC 상태 & 랜덤 축하 말풍선(화면 내 최대 2개만 표시해 깔끔함 유지)
+      let activeBubbles = NPC_LIST.filter((n) => n.bubble && n.bubbleTimer > 0).length;
+
+      NPC_LIST.forEach((npc) => {
+        updateCrowdBehaviors(npc, dt);
+
+        npc.blinkTimer -= dt;
+        if (npc.blinkTimer <= 0) {
+          npc.isBlinking = !npc.isBlinking;
+          npc.blinkTimer = npc.isBlinking ? 0.14 : 2.0 + Math.random() * 3.0;
+        }
+
+        if (npc.bubbleTimer > 0) {
+          npc.bubbleTimer -= dt;
+          if (npc.bubbleTimer <= 0) {
+            npc.bubble = null;
+            activeBubbles = Math.max(0, activeBubbles - 1);
+          }
+        } else if (!npc.isGroom && !npc.isBride) {
+          npc.bubbleTimer = 5 + Math.random() * 14;
+          if (activeBubbles < 2 && Math.random() < 0.28) {
+            npc.bubble = CONGRATULATORY_MESSAGES[Math.floor(Math.random() * CONGRATULATORY_MESSAGES.length)];
+            npc.bubbleTimer = 3.2;
+            activeBubbles++;
+          }
+        }
+      });
+
+      // 카메라 부드러운 추적 (상·하단 HUD 안전 영역 오프셋 반영)
+      const scale = getViewScale();
+      const viewW = window.innerWidth / scale;
+      const viewH = window.innerHeight / scale;
+      const targetCamX = Math.max(viewW / 2, Math.min(STATE.world.width - viewW / 2, p.x));
+      const desiredCamY = p.y - 24;
+      const targetCamY = Math.max(viewH / 2, Math.min(STATE.world.height - viewH / 2, desiredCamY));
+
+      STATE.camera.x += (targetCamX - STATE.camera.x) * Math.min(1, dt * 7);
+      STATE.camera.y += (targetCamY - STATE.camera.y) * Math.min(1, dt * 7);
+    }
+
+    function drawCharacterEntity(ent, isPlayer = false) {
+      const sprite = getCharacterSprite(
+        ent.gender,
+        ent.presetIdx,
+        ent.walkFrame || 0,
+        !!ent.isBlinking,
+        !!ent.isGroom,
+        !!ent.isBride
+      );
+
+      // 발밑 그림자
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(ent.x, ent.y + 34, 18, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (sprite) {
+        ctx.drawImage(sprite, ent.x - 35, ent.y - 38, 70, 72);
+      }
+
+      return {
+        x: ent.x,
+        y: ent.y - 44,
+        name: ent.name,
+        bubble: ent.bubble,
+        isPlayer,
+        isCouple: !!(ent.isGroom || ent.isBride)
+      };
+    }
+
+    function renderWorld() {
+      const scale = getViewScale();
+      const viewW = window.innerWidth / scale;
+      const viewH = window.innerHeight / scale;
+
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(viewW / 2 - STATE.camera.x, viewH / 2 - STATE.camera.y);
+
+      drawGardenHallBackground();
+
+      // 모든 캐릭터 깊이(Y) 정렬 후 렌더링 (이름표는 별도 큐에 담아 최상단 표시)
+      const renderables = NPC_LIST.map((npc) => ({ ...npc, isPlayer: false }));
+      if (STATE.entered) {
+        renderables.push({
+          ...STATE.player,
+          isGroom: false,
+          isBride: false,
+          isPlayer: true
+        });
+      }
+      renderables.sort((a, b) => a.y - b.y);
+
+      const labelsToDraw = [];
+      renderables.forEach((ent) => {
+        labelsToDraw.push(drawCharacterEntity(ent, ent.isPlayer));
+      });
+
+      // 꽃잎 & 파티클
+      STATE.ambientPetals.forEach((pt) => {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      STATE.particles.forEach((pt) => {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // 최상단 이름표 & 말풍선 레이어 (모든 캐릭터 이름 상시 노출)
+      labelsToDraw.forEach((lb) => {
+        ctx.save();
+        ctx.font = lb.isPlayer
+          ? '700 11.5px Pretendard, sans-serif'
+          : '600 11px Pretendard, sans-serif';
+        const textW = ctx.measureText(lb.name).width;
+        const boxW = textW + 14;
+        const boxH = 19;
+        const bx = lb.x - boxW / 2;
+        const by = lb.y - boxH;
+
+        ctx.fillStyle = lb.isPlayer
+          ? '#C89A5E'
+          : lb.isCouple
+            ? '#C86D7C'
+            : 'rgba(29, 22, 19, 0.88)';
+        ctx.strokeStyle = lb.isPlayer || lb.isCouple ? 'transparent' : 'rgba(214, 180, 130, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 9);
+        ctx.fill();
+        if (ctx.strokeStyle !== 'transparent') ctx.stroke();
+
+        ctx.fillStyle = lb.isPlayer ? '#1A120E' : lb.isCouple ? '#FFFFFF' : '#F6E8D5';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lb.name, lb.x, by + boxH / 2 + 0.5);
+
+        if (lb.bubble) {
+          ctx.font = '600 11.5px Pretendard, sans-serif';
+          const bw = Math.min(230, ctx.measureText(lb.bubble).width + 18);
+          const bh = 25;
+          const bbx = lb.x - bw / 2;
+          const bby = by - bh - 7;
+
+          ctx.fillStyle = '#FFFDF9';
+          ctx.strokeStyle = '#C9AC92';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.roundRect(bbx, bby, bw, bh, 11);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#3B2C23';
+          ctx.fillText(lb.bubble, lb.x, bby + bh / 2 + 0.5, bw - 12);
+        }
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      updateSimulation(dt);
+      renderWorld();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 6. 캔버스 터치 이동 · 키보드 제어
+    // =========================================================================
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!STATE.entered) return;
+      const scale = getViewScale();
+      const viewW = window.innerWidth / scale;
+      const viewH = window.innerHeight / scale;
+      const worldX = e.clientX / scale + STATE.camera.x - viewW / 2;
+      const worldY = e.clientY / scale + STATE.camera.y - viewH / 2;
+
+      STATE.player.targetX = Math.max(80, Math.min(STATE.world.width - 80, worldX));
+      STATE.player.targetY = Math.max(245, Math.min(STATE.world.height - 80, worldY));
+
+      for (let i = 0; i < 7; i++) {
+        const ang = (Math.PI * 2 * i) / 7;
+        const spd = 28 + Math.random() * 24;
+        STATE.particles.push({
+          x: worldX,
+          y: worldY,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2.5 + Math.random() * 2,
+          life: 0.45,
+          maxLife: 0.45,
+          color: i % 2 === 0 ? '#E8A89E' : '#A5C29E'
+        });
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) STATE.keys.up = true;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) STATE.keys.down = true;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) STATE.keys.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) STATE.keys.right = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowUp', 'KeyW'].includes(e.code)) STATE.keys.up = false;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) STATE.keys.down = false;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) STATE.keys.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) STATE.keys.right = false;
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // =========================================================================
+    // 7. 채팅 · 사진첩(업로드/삭제) · 방명록(관리자 RSVP) · 축의금 · 오시는 길
+    // =========================================================================
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      STATE.player.bubble = msg;
+      STATE.player.bubbleTimer = 4.2;
+      input.value = '';
+      showToast('축하 메시지가 말풍선으로 전달되었습니다! 💬');
+    }
+
+    function openInfoModal(type) {
+      currentModalType = type;
+      const modal = document.getElementById('infoModal');
+      const titleEl = document.getElementById('infoModalTitle');
+      const bodyEl = document.getElementById('infoModalBody');
+
+      if (type === 'gallery') {
+        titleEl.textContent = '📷 웨딩 사진첩';
+        renderGalleryBody(bodyEl);
+      } else if (type === 'guestbook') {
+        titleEl.textContent = '✍️ 축하 방명록';
+        renderGuestbookBody(bodyEl);
+      } else if (type === 'gift') {
+        titleEl.textContent = '💌 마음 전하실 곳';
+        renderGiftBody(bodyEl);
+      } else if (type === 'location') {
+        titleEl.textContent = '📍 오시는 길 안내';
+        renderLocationBody(bodyEl);
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInfoModal() {
+      const modal = document.getElementById('infoModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      currentModalType = null;
+    }
+
+    // 사진첩: 직접 업로드 & 삭제 지원
+    function renderGalleryBody(container) {
+      const cardsHtml = GALLERY_PHOTOS.length
+        ? GALLERY_PHOTOS.map((p) => {
+            const visual = p.src
+              ? `<img src="${p.src}" alt="${escapeHtml(p.title)}" class="w-full h-44 object-cover rounded-xl" />`
+              : `<div class="w-full h-44 rounded-xl flex flex-col items-center justify-center" style="background:${p.bg}">
+                   <span class="text-4xl mb-1.5">${p.emoji || '🌷'}</span>
+                   <span class="font-serif-kr text-xs font-bold" style="color:${p.accent}">${escapeHtml(p.title)}</span>
+                 </div>`;
+            return `
+              <div class="relative rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/25 p-2.5 shadow-xs">
+                <button
+                  type="button"
+                  onclick="deleteGalleryPhoto('${p.id}')"
+                  class="absolute top-4 right-4 z-10 w-7 h-7 rounded-full bg-[#120d0b]/85 hover:bg-[#a8383b] text-[#fff6e8] text-xs font-bold flex items-center justify-center transition"
+                  title="사진 삭제"
+                >
+                  ✕
+                </button>
+                ${visual}
+                <div class="pt-2 px-1">
+                  <div class="font-serif-kr text-sm font-bold text-[#fff8ee]">${escapeHtml(p.title)}</div>
+                  <p class="text-xs text-[#cbb394] mt-0.5">${escapeHtml(p.caption)}</p>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<div class="text-center py-10 text-xs text-[#cbb394]">등록된 사진이 없습니다. 상단 버튼으로 사진을 추가해 주세요.</div>`;
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-2 bg-[#231a16] border border-[#d6b482]/25 rounded-2xl p-3">
+          <div class="text-xs text-[#e2ccb0]">
+            소중한 웨딩 사진을 직접 추가하거나 삭제할 수 있습니다.
+          </div>
+          <label class="px-3.5 py-2 rounded-xl bg-[#cfa066] hover:bg-[#dbb077] text-[#19120f] text-xs font-bold cursor-pointer shrink-0 active:scale-95 transition">
+            + 사진 올리기
+            <input type="file" accept="image/*" multiple class="hidden" onchange="handleGalleryUpload(event)" />
+          </label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cardsHtml}</div>
+      `;
+    }
+
+    function handleGalleryUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      files.forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          GALLERY_PHOTOS.unshift({
+            id: 'photo_' + Date.now() + '_' + idx,
+            title: file.name.replace(/\.[^/.]+$/, '') || '새 웨딩 스냅',
+            caption: '직접 업로드한 사진',
+            src: ev.target.result
+          });
+          if (currentModalType === 'gallery') {
+            renderGalleryBody(document.getElementById('infoModalBody'));
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+      showToast(`${files.length}장의 사진이 추가되었습니다.`);
+    }
+
+    function deleteGalleryPhoto(photoId) {
+      const idx = GALLERY_PHOTOS.findIndex((item) => item.id === photoId);
+      if (idx !== -1) {
+        GALLERY_PHOTOS.splice(idx, 1);
+        renderGalleryBody(document.getElementById('infoModalBody'));
+        showToast('사진이 삭제되었습니다.');
+      }
+    }
+
+    // 방명록: 참석/불참/미정 입력 + 관리자 전용 참석 여부 결과 조회
+    function renderGuestbookBody(container) {
+      const attendCount = GUESTBOOK_ENTRIES.filter((x) => x.rsvp === 'attend').length;
+      const absentCount = GUESTBOOK_ENTRIES.filter((x) => x.rsvp === 'absent').length;
+      const undecidedCount = GUESTBOOK_ENTRIES.filter((x) => x.rsvp === 'undecided').length;
+
+      const filtered = STATE.isAdmin && currentRsvpFilter !== 'all'
+        ? GUESTBOOK_ENTRIES.filter((x) => x.rsvp === currentRsvpFilter)
+        : GUESTBOOK_ENTRIES;
+
+      const adminSectionHtml = STATE.isAdmin
+        ? `
+          <div class="rounded-2xl bg-[#261d19] border border-[#d6b482]/30 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#f3d6a7]">🔓 관리자 참석 현황 (RSVP)</span>
+              <button type="button" onclick="logoutAdmin()" class="text-[11px] text-[#cbb394] underline">관리자 닫기</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-center">
+              <button type="button" onclick="setRsvpFilter('all')" class="py-1.5 px-2 rounded-xl text-xs font-semibold border ${currentRsvpFilter === 'all' ? 'bg-[#cfa066] text-[#19120f] border-[#cfa066]' : 'bg-[#1a1310] text-[#ebd7bc] border-[#d6b482]/25'}">
+                전체 ${GUESTBOOK_ENTRIES.length}
+              </button>
+              <button type="button" onclick="setRsvpFilter('attend')" class="py-1.5 px-2 rounded-xl text-xs font-semibold border ${currentRsvpFilter === 'attend' ? 'bg-[#548c69] text-white border-[#548c69]' : 'bg-[#1a1310] text-[#9bd4b0] border-[#d6b482]/25'}">
+                참석 ${attendCount}
+              </button>
+              <button type="button" onclick="setRsvpFilter('absent')" class="py-1.5 px-2 rounded-xl text-xs font-semibold border ${currentRsvpFilter === 'absent' ? 'bg-[#a85151] text-white border-[#a85151]' : 'bg-[#1a1310] text-[#e5a3a3] border-[#d6b482]/25'}">
+                불참 ${absentCount}
+              </button>
+              <button type="button" onclick="setRsvpFilter('undecided')" class="py-1.5 px-2 rounded-xl text-xs font-semibold border ${currentRsvpFilter === 'undecided' ? 'bg-[#a88246] text-white border-[#a88246]' : 'bg-[#1a1310] text-[#ebd09d] border-[#d6b482]/25'}">
+                미정 ${undecidedCount}
+              </button>
+            </div>
+          </div>
+        `
+        : `
+          <div id="adminLoginBox" class="rounded-2xl bg-[#231a16] border border-[#d6b482]/25 p-2.5 flex items-center justify-between gap-2">
+            <span class="text-xs text-[#cbb394]">참석 여부 결과는 관리자만 확인할 수 있습니다.</span>
+            <button type="button" onclick="showAdminPinInput()" class="px-3 py-1.5 rounded-xl bg-[#362822] hover:bg-[#46342c] text-xs font-semibold text-[#f5e4ca] border border-[#d6b482]/30 shrink-0">
+              🔒 관리자 확인
+            </button>
+          </div>
+        `;
+
+      const listHtml = filtered.map((item) => {
+        const badgeInfo = item.rsvp === 'attend'
+          ? { label: '참석', cls: 'bg-[#264231] text-[#a7dfb9]' }
+          : item.rsvp === 'absent'
+            ? { label: '불참', cls: 'bg-[#472525] text-[#f0adad]' }
+            : { label: '미정', cls: 'bg-[#453620] text-[#f0d39e]' };
+
+        const badgeHtml = STATE.isAdmin
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeInfo.cls}">${badgeInfo.label}</span>`
+          : '';
+
+        return `
+          <div class="rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/22 p-3 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-xs sm:text-sm text-[#fff8ee]">${escapeHtml(item.name)}</span>
+                ${badgeHtml}
+              </div>
+              <span class="text-[11px] text-[#b49a7c]">${escapeHtml(item.time)}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-[#e8d5bc] leading-relaxed">${escapeHtml(item.message)}</p>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        ${adminSectionHtml}
+
+        <form onsubmit="submitGuestbookEntry(event)" class="rounded-2xl bg-[#231a16] border border-[#d6b482]/25 p-3.5 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              id="gbNameInput"
+              type="text"
+              maxlength="12"
+              value="${escapeHtml(STATE.player.name === '하객님' ? '' : STATE.player.name)}"
+              placeholder="성함"
+              required
+              class="rounded-xl border border-[#d6b482]/30 bg-[#17110e] px-3 py-2 text-base sm:text-xs text-[#fff8ee] placeholder-[#a58b6d] focus:outline-none focus:border-[#cfa066]"
+            />
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="selectRsvpOption('attend')" class="py-2 rounded-xl text-xs font-bold border transition ${selectedRsvpInput === 'attend' ? 'bg-[#cfa066] text-[#19120f] border-[#cfa066]' : 'bg-[#17110e] text-[#e6cfa9] border-[#d6b482]/25'}">
+                참석
+              </button>
+              <button type="button" onclick="selectRsvpOption('absent')" class="py-2 rounded-xl text-xs font-bold border transition ${selectedRsvpInput === 'absent' ? 'bg-[#cfa066] text-[#19120f] border-[#cfa066]' : 'bg-[#17110e] text-[#e6cfa9] border-[#d6b482]/25'}">
+                불참
+              </button>
+              <button type="button" onclick="selectRsvpOption('undecided')" class="py-2 rounded-xl text-xs font-bold border transition ${selectedRsvpInput === 'undecided' ? 'bg-[#cfa066] text-[#19120f] border-[#cfa066]' : 'bg-[#17110e] text-[#e6cfa9] border-[#d6b482]/25'}">
+                미정
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="gbMsgInput"
+            rows="2"
+            maxlength="160"
+            placeholder="신랑·신부에게 따뜻한 축하 메시지를 남겨주세요."
+            required
+            class="w-full rounded-xl border border-[#d6b482]/30 bg-[#17110e] px-3 py-2 text-base sm:text-xs text-[#fff8ee] placeholder-[#a58b6d] focus:outline-none focus:border-[#cfa066]"
+          ></textarea>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#cfa066] hover:bg-[#dbb077] text-[#19120f] text-xs font-bold active:scale-[0.99] transition">
+            축하 방명록 등록하기
+          </button>
+        </form>
+
+        <div class="space-y-2">${listHtml}</div>
+      `;
+    }
+
+    function showAdminPinInput() {
+      const box = document.getElementById('adminLoginBox');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="w-full flex items-center gap-2">
+          <input id="adminPinField" type="password" maxlength="8" placeholder="관리자 비밀번호 입력" class="flex-1 rounded-xl border border-[#d6b482]/35 bg-[#17110e] text-[#fff8ee] placeholder-[#a58b6d] px-3 py-1.5 text-base sm:text-xs focus:outline-none" />
+          <button type="button" onclick="verifyAdminPin()" class="px-3 py-1.5 rounded-xl bg-[#cfa066] text-[#19120f] text-xs font-bold">확인</button>
+          <button type="button" onclick="renderGuestbookBody(document.getElementById('infoModalBody'))" class="px-2.5 py-1.5 rounded-xl bg-[#342721] text-xs text-[#e6cfa9]">취소</button>
+        </div>
+      `;
+    }
+
+    function verifyAdminPin() {
+      const field = document.getElementById('adminPinField');
+      if (!field) return;
+      if (field.value.trim() === ADMIN_PIN) {
+        STATE.isAdmin = true;
+        currentRsvpFilter = 'all';
+        renderGuestbookBody(document.getElementById('infoModalBody'));
+        showToast('관리자 모드가 활성화되었습니다.');
+      } else {
+        showToast('비밀번호가 올바르지 않습니다.');
+      }
+    }
+
+    function logoutAdmin() {
+      STATE.isAdmin = false;
+      currentRsvpFilter = 'all';
+      renderGuestbookBody(document.getElementById('infoModalBody'));
+    }
+
+    function setRsvpFilter(filter) {
+      currentRsvpFilter = filter;
+      renderGuestbookBody(document.getElementById('infoModalBody'));
+    }
+
+    function selectRsvpOption(val) {
+      selectedRsvpInput = val;
+      renderGuestbookBody(document.getElementById('infoModalBody'));
+    }
+
+    function submitGuestbookEntry(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('gbNameInput');
+      const msgInput = document.getElementById('gbMsgInput');
+      const name = nameInput.value.trim();
+      const message = msgInput.value.trim();
+      if (!name || !message) return;
+
+      GUESTBOOK_ENTRIES.unshift({
+        id: 'gb_' + Date.now(),
+        name,
+        rsvp: selectedRsvpInput,
+        message,
+        time: '방금 전'
+      });
+
+      STATE.player.name = name;
+      STATE.player.bubble = message.slice(0, 26);
+      STATE.player.bubbleTimer = 4;
+
+      renderGuestbookBody(document.getElementById('infoModalBody'));
+      showToast('소중한 축하 방명록이 등록되었습니다! 💐');
+    }
+
+    // 축의금 안내 (신랑 강성운 카카오뱅크 / 신부 안혜인 국민은행)
+    function renderGiftBody(container) {
+      container.innerHTML = `
+        <div class="space-y-3">
+          <p class="text-xs sm:text-sm text-[#d9c3a5] leading-relaxed">
+            참석이 어려우시더라도 따뜻한 축하의 마음을 전하실 수 있도록 계좌번호를 안내해 드립니다.
+          </p>
+
+          <div class="rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/25 p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-[#d7b27a]">신랑측 계좌</div>
+              <div class="font-bold text-sm text-[#fff8ee] mt-0.5">강성운 · 카카오뱅크</div>
+              <div class="text-xs sm:text-sm font-mono text-[#e8d5bc] mt-0.5">3333-02-4898196</div>
+            </div>
+            <button
+              type="button"
+              onclick="copyAccountText('카카오뱅크 3333-02-4898196 (강성운)')"
+              class="px-3.5 py-2 rounded-xl bg-[#cfa066] hover:bg-[#dbb077] text-[#19120f] text-xs font-bold shrink-0 active:scale-95 transition"
+            >
+              복사
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/25 p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-[#d7b27a]">신부측 계좌</div>
+              <div class="font-bold text-sm text-[#fff8ee] mt-0.5">안혜인 · 국민은행</div>
+              <div class="text-xs sm:text-sm font-mono text-[#e8d5bc] mt-0.5">390402-04-162557</div>
+            </div>
+            <button
+              type="button"
+              onclick="copyAccountText('국민은행 390402-04-162557 (안혜인)')"
+              class="px-3.5 py-2 rounded-xl bg-[#cfa066] hover:bg-[#dbb077] text-[#19120f] text-xs font-bold shrink-0 active:scale-95 transition"
+            >
+              복사
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function copyAccountText(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(`복사되었습니다: ${text}`);
+      } catch (_) {
+        showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.');
+      }
+      document.body.removeChild(temp);
+    }
+
+    // 오시는 길 안내 (버스 항목 제거, 요청 주소/지하철/주차 반영)
+    function renderLocationBody(container) {
+      container.innerHTML = `
+        <div class="space-y-3">
+          <div class="rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/25 p-4 space-y-2.5">
+            <div>
+              <div class="text-xs font-semibold text-[#d7b27a]">예식장 주소</div>
+              <div class="font-bold text-sm text-[#fff8ee] mt-0.5">경기 수원시 팔달구 권광로 178 2층</div>
+            </div>
+
+            <div class="pt-2 border-t border-[#d6b482]/18">
+              <div class="text-xs font-semibold text-[#d7b27a]">지하철 이용</div>
+              <div class="text-xs sm:text-sm text-[#e8d5bc] mt-0.5">수인분당선 수원시청역 9번 출구 도보 3분</div>
+            </div>
+
+            <div class="pt-2 border-t border-[#d6b482]/18">
+              <div class="text-xs font-semibold text-[#d7b27a]">자가용 및 주차 안내</div>
+              <div class="text-xs sm:text-sm text-[#e8d5bc] mt-0.5">건물내 주차 가능, 만차시 안내원이 설명 예정</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="copyAccountText('경기 수원시 팔달구 권광로 178 2층')"
+            class="w-full py-2.5 rounded-xl bg-[#cfa066] hover:bg-[#dbb077] text-[#19120f] text-xs font-bold active:scale-[0.99] transition"
+          >
+            예식장 주소 복사하기
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. 배경음악(Web Audio API) & 토스트 유틸리티
+    // =========================================================================
+    let audioCtx = null;
+    let bgmInterval = null;
+
+    function toggleBgm() {
+      STATE.bgmPlaying = !STATE.bgmPlaying;
+      const btn = document.getElementById('bgmBtn');
+      if (STATE.bgmPlaying) {
+        btn.textContent = '🎵';
+        startGentleMelody();
+        showToast('잔잔한 웨딩 피아노 멜로디를 재생합니다.');
+      } else {
+        btn.textContent = '🔇';
+        stopGentleMelody();
+        showToast('배경음악을 일시정지했습니다.');
+      }
+    }
+
+    function startGentleMelody() {
+      stopGentleMelody();
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 783.99];
+        let step = 0;
+        bgmInterval = setInterval(() => {
+          if (!STATE.bgmPlaying || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(notes[step % notes.length], now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.025, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.7);
+          step++;
+        }, 680);
+      } catch (_) {}
+    }
+
+    function stopGentleMelody() {
+      if (bgmInterval) {
+        clearInterval(bgmInterval);
+        bgmInterval = null;
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const textEl = document.getElementById('toastText');
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 9. 초기화 및 실행
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeCanvas();
+      initAmbientPetals();
+      preloadAllSprites();
+      buildNpcList();
+      renderAvatarPresetGrid();
+      renderAvatarPreview();
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>
