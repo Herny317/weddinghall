@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>강성운 ♥ 안혜인 모바일 청첩장 웨딩홀</title>
+  <meta name="description" content="강덕원·김진월의 장남 강성운, 안정현·변은주의 장녀 안혜인의 결혼식에 초대합니다." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="강성운 ♥ 안혜인 모바일 청첩장 웨딩홀" />
+  <meta property="og:description" content="직접 입장해 축하 메시지와 방명록을 남겨주세요. 경기 수원시 팔달구 권광로 178 2층" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -62,7 +66,7 @@
   <div class="relative w-full h-[100dvh] overflow-hidden bg-[#110d0b]">
     <canvas id="worldCanvas"></canvas>
 
-    <!-- 상단 플라워 헤더 & 인원 상태바 -->
+    <!-- 상단 플라워 헤더 & 실시간/누적 인원 상태바 -->
     <header
       id="topHud"
       class="fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pointer-events-none"
@@ -83,13 +87,16 @@
 
         <div class="flex items-center gap-1.5 shrink-0 pointer-events-auto">
           <button
-            id="crowdToggleBtn"
+            id="visitorStatusBtn"
             type="button"
-            onclick="toggleCrowdMode()"
-            class="glass-panel rounded-full px-3 py-2 text-xs font-semibold text-[#fff6e8] hover:bg-[#332620] active:scale-95 transition flex items-center gap-1"
+            onclick="openVisitorSummaryModal()"
+            class="glass-panel rounded-full px-3 py-2 text-[11px] sm:text-xs font-semibold text-[#fff6e8] hover:bg-[#332620] active:scale-95 transition flex items-center gap-1.5"
+            title="실시간 온라인 및 누적 참여 하객 기록 보기"
           >
-            <span>👥</span>
-            <span id="crowdCountText">200명</span>
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>온라인 <strong id="onlineCountText" class="text-[#f5d29b]">0명</strong></span>
+            <span class="text-[#d6b482]/45">|</span>
+            <span>누적 <strong id="totalCountText" class="text-[#fff8ee]">0명</strong></span>
           </button>
 
           <button
@@ -246,12 +253,12 @@
             <canvas id="avatarPreviewCanvas" width="128" height="148" class="w-24 h-28 rounded-xl bg-[#fbf5ec] border border-[#d6b482]/40 shrink-0"></canvas>
             <div class="space-y-1.5 text-xs text-[#d6be9d]">
               <div class="font-serif-kr text-sm font-bold text-[#fff8ee]">동화풍 손그림 하객 캐릭터</div>
-              <p class="leading-relaxed">원하는 스타일을 선택하면 웨딩홀 안에서 바로 내 캐릭터로 걸어 다닐 수 있어요.</p>
+              <p class="leading-relaxed">입장하시면 내 캐릭터가 웨딩홀에 기록되어, 퇴장 후에도 축하의 흔적으로 남습니다.</p>
               <div class="text-xs text-[#b89b78]">화면 터치 · 방향키로 이동</div>
             </div>
           </div>
 
-          <!-- 남/여 10종 완성형 그리드 (라벨 없이 썸네일만 깔끔하게 제공) -->
+          <!-- 남/여 10종 완성형 그리드 -->
           <div>
             <div class="text-xs font-semibold text-[#e6cfa9] mb-2">캐릭터 스타일 선택</div>
             <div id="avatarPresetGrid" class="grid grid-cols-5 gap-2"></div>
@@ -271,7 +278,7 @@
       </div>
     </div>
 
-    <!-- 정보 모달 (사진첩 / 방명록 / 축의금 / 오시는 길) -->
+    <!-- 정보 모달 (사진첩 / 방명록 / 축의금 / 오시는 길 / 참여 하객 기록) -->
     <div
       id="infoModal"
       class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5"
@@ -306,16 +313,24 @@
 
   <script>
     // =========================================================================
-    // 1. 전역 상태 & 초기 데이터 선언
+    // 1. 전역 상태 & 영구 하객 기록(Session + LocalStorage + BroadcastChannel)
     // =========================================================================
     const ADMIN_PIN = '0311';
+    const STORAGE_KEYS = {
+      VISITOR_RECORDS: 'weddinghall_official_visitors_v1',
+      ACTIVE_SESSIONS: 'weddinghall_official_active_sessions_v1',
+      GUESTBOOK: 'weddinghall_official_guestbook_v1',
+      GALLERY: 'weddinghall_official_gallery_v1'
+    };
+
+    const SESSION_ID = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     let selectedRsvpInput = 'attend';
     let currentRsvpFilter = 'all';
     let currentModalType = null;
 
     const STATE = {
       entered: false,
-      crowd200Mode: true,
+      visitorId: null,
       isAdmin: false,
       bgmPlaying: false,
       world: {
@@ -348,10 +363,12 @@
         right: false
       },
       particles: [],
-      ambientPetals: []
+      ambientPetals: [],
+      onlineCount: 0,
+      totalParticipatedCount: 0
     };
 
-    const GALLERY_PHOTOS = [
+    const DEFAULT_GALLERY_PHOTOS = [
       {
         id: 'photo_1',
         title: '봄볕 가든 스냅',
@@ -381,29 +398,9 @@
       }
     ];
 
-    const GUESTBOOK_ENTRIES = [
-      {
-        id: 'gb_init_1',
-        name: '박준호',
-        rsvp: 'attend',
-        message: '성운아 혜인아 결혼 진심으로 축하해! 꼭 참석해서 축하해줄게.',
-        time: '10분 전'
-      },
-      {
-        id: 'gb_init_2',
-        name: '이수빈',
-        rsvp: 'attend',
-        message: '두 분 너무 잘 어울려요~ 예쁜 가든 웨딩홀에서 봬요! 💐',
-        time: '25분 전'
-      },
-      {
-        id: 'gb_init_3',
-        name: '김태현',
-        rsvp: 'undecided',
-        message: '결혼 축하드립니다! 일정 조율 후 꼭 인사드릴게요.',
-        time: '1시간 전'
-      }
-    ];
+    let GALLERY_PHOTOS = loadJsonStorage(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY_PHOTOS);
+    let GUESTBOOK_ENTRIES = loadJsonStorage(STORAGE_KEYS.GUESTBOOK, []);
+    let VISITOR_RECORDS = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []);
 
     const CONGRATULATORY_MESSAGES = [
       '결혼 진심으로 축하드립니다! 🌸',
@@ -414,13 +411,122 @@
       '진심으로 축하드리며 늘 건강하고 행복하세요 💐'
     ];
 
-    const KOREAN_NAMES = [
-      '서연', '지훈', '민지', '현우', '유진', '도윤', '하은', '주원', '채원', '시우',
-      '예진', '건우', '소연', '준서', '다은', '우진', '가은', '연우', '지안', '현서',
-      '승민', '아린', '태민', '나연', '동현', '세빈', '진우', '채린', '성민', '하린',
-      '재현', '은서', '상훈', '지혜', '정우', '서현', '민재', '수아', '호진', '유나',
-      '경민', '예원', '종현', '지민', '승현', '하율', '대현', '채아', '형준', '보라'
-    ];
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return Array.isArray(fallback) ? [...fallback] : fallback;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(fallback) && !Array.isArray(parsed) ? [...fallback] : parsed;
+      } catch (_) {
+        return Array.isArray(fallback) ? [...fallback] : fallback;
+      }
+    }
+
+    function saveJsonStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (_) {}
+    }
+
+    // 실시간 탭 간 동기화 채널
+    let syncChannel = null;
+    try {
+      if ('BroadcastChannel' in window) {
+        syncChannel = new BroadcastChannel('weddinghall_official_channel_v1');
+        syncChannel.onmessage = (ev) => {
+          if (!ev || !ev.data) return;
+          if (ev.data.type === 'SYNC_STATE') {
+            VISITOR_RECORDS = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []);
+            GUESTBOOK_ENTRIES = loadJsonStorage(STORAGE_KEYS.GUESTBOOK, []);
+            syncNpcListFromVisitorRecords();
+            updateVisitorCounterUI();
+            if (currentModalType === 'visitors') {
+              renderVisitorSummaryBody(document.getElementById('infoModalBody'));
+            } else if (currentModalType === 'guestbook') {
+              renderGuestbookBody(document.getElementById('infoModalBody'));
+            }
+          } else if (ev.data.type === 'PLAYER_MOVE' && ev.data.visitorId) {
+            const npc = NPC_LIST.find((n) => n.id === ev.data.visitorId);
+            if (npc) {
+              npc.targetX = ev.data.x;
+              npc.targetY = ev.data.y;
+              npc.behaviorState = 'roaming';
+              npc.isSeated = false;
+              npc.isOnline = true;
+            }
+          } else if (ev.data.type === 'PLAYER_CHAT' && ev.data.visitorId) {
+            const npc = NPC_LIST.find((n) => n.id === ev.data.visitorId);
+            if (npc) {
+              npc.bubble = ev.data.message;
+              npc.bubbleTimer = 4.2;
+            }
+          }
+        };
+      }
+    } catch (_) {}
+
+    function broadcastSyncEvent(payload) {
+      try {
+        if (syncChannel) syncChannel.postMessage(payload);
+      } catch (_) {}
+    }
+
+    // 활성 온라인 세션 하트비트 관리 (페이지 이탈 시에도 기록된 아바타는 유지됨)
+    function getActiveSessionsMap() {
+      const now = Date.now();
+      const map = loadJsonStorage(STORAGE_KEYS.ACTIVE_SESSIONS, {});
+      let changed = false;
+      Object.keys(map).forEach((sid) => {
+        if (!map[sid] || now - map[sid].lastSeen > 12000) {
+          delete map[sid];
+          changed = true;
+        }
+      });
+      if (changed) saveJsonStorage(STORAGE_KEYS.ACTIVE_SESSIONS, map);
+      return map;
+    }
+
+    function sendOnlineHeartbeat() {
+      const map = getActiveSessionsMap();
+      if (STATE.entered && STATE.visitorId) {
+        map[SESSION_ID] = {
+          visitorId: STATE.visitorId,
+          name: STATE.player.name,
+          lastSeen: Date.now()
+        };
+      } else if (map[SESSION_ID]) {
+        delete map[SESSION_ID];
+      }
+      saveJsonStorage(STORAGE_KEYS.ACTIVE_SESSIONS, map);
+      updateVisitorCounterUI();
+    }
+
+    function removeCurrentOnlineSession() {
+      try {
+        const map = loadJsonStorage(STORAGE_KEYS.ACTIVE_SESSIONS, {});
+        if (map[SESSION_ID]) {
+          delete map[SESSION_ID];
+          saveJsonStorage(STORAGE_KEYS.ACTIVE_SESSIONS, map);
+        }
+        broadcastSyncEvent({ type: 'SYNC_STATE' });
+      } catch (_) {}
+    }
+
+    window.addEventListener('beforeunload', removeCurrentOnlineSession);
+    window.addEventListener('pagehide', removeCurrentOnlineSession);
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.VISITOR_RECORDS || e.key === STORAGE_KEYS.ACTIVE_SESSIONS) {
+        VISITOR_RECORDS = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []);
+        syncNpcListFromVisitorRecords();
+        updateVisitorCounterUI();
+      } else if (e.key === STORAGE_KEYS.GUESTBOOK) {
+        GUESTBOOK_ENTRIES = loadJsonStorage(STORAGE_KEYS.GUESTBOOK, []);
+        if (currentModalType === 'guestbook') {
+          renderGuestbookBody(document.getElementById('infoModalBody'));
+        }
+      }
+    });
 
     // =========================================================================
     // 2. 동화풍 손그림 SD 캐릭터 디자인(남/여 각 10종) & 스프라이트 캐싱
@@ -453,7 +559,6 @@
 
     const SPRITE_CACHE = new Map();
 
-    // 귀엽고 균형 잡힌 2.8등신 손그림 SD SVG 생성기
     function buildCharacterSvgDataUrl(gender, presetIdx, walkStep = 0, blinking = false, isGroom = false, isBride = false) {
       const list = gender === 'male' ? MALE_PRESETS : FEMALE_PRESETS;
       const p = list[presetIdx % list.length];
@@ -620,11 +725,19 @@
     }
 
     // =========================================================================
-    // 3. 200명 하객 군중 생성 (긴 버진로드 + 좌우 하객석 + 로비 분산 배치)
+    // 3. 공식 버전 NPC 관리: 신랑/신부 + 실제 참여 기록 아바타(퇴장 후에도 영구 보존)
     // =========================================================================
     const NPC_LIST = [];
 
-    function buildNpcList() {
+    function syncNpcListFromVisitorRecords() {
+      const prevMap = new Map(NPC_LIST.map((n) => [n.id, n]));
+      const activeMap = getActiveSessionsMap();
+      const onlineVisitorIds = new Set(
+        Object.values(activeMap)
+          .map((item) => item && item.visitorId)
+          .filter(Boolean)
+      );
+
       NPC_LIST.length = 0;
 
       // 신랑 / 신부 단상 배치
@@ -635,6 +748,7 @@
         presetIdx: 9,
         isGroom: true,
         isBride: false,
+        isOnline: true,
         x: 502,
         y: 255,
         homeX: 502,
@@ -655,6 +769,7 @@
         presetIdx: 3,
         isGroom: false,
         isBride: true,
+        isOnline: true,
         x: 578,
         y: 255,
         homeX: 578,
@@ -668,139 +783,60 @@
         bubbleTimer: Math.random() * 4
       });
 
-      const targetCount = STATE.crowd200Mode ? 198 : 40;
-      let created = 0;
+      // 실제 입장 기록이 있는 하객 아바타 복원 (본인 현재 캐릭터 제외, 퇴장한 하객도 아바타 유지)
+      VISITOR_RECORDS.forEach((rec) => {
+        if (!rec || !rec.id) return;
+        if (STATE.entered && rec.id === STATE.visitorId) return;
 
-      // 1) 긴 버진로드 양옆 하객석(16열 x 양측 = 최대 128석)
-      const rows = 16;
-      const colsPerSide = 4;
-      for (let r = 0; r < rows && created < targetCount; r++) {
-        const yPos = 430 + r * 78;
-        // 좌측 하객석
-        for (let c = 0; c < colsPerSide && created < targetCount; c++) {
-          const xPos = 225 + c * 46;
-          const gender = (r + c) % 2 === 0 ? 'female' : 'male';
-          const presetIdx = (r * 3 + c * 5 + created) % 10;
-          const name = KOREAN_NAMES[created % KOREAN_NAMES.length] + (created >= KOREAN_NAMES.length ? created : '');
-          NPC_LIST.push({
-            id: 'npc_' + created,
-            name,
-            gender,
-            presetIdx,
-            isGroom: false,
-            isBride: false,
-            isSeated: true,
-            behaviorState: 'seated',
-            x: xPos,
-            y: yPos,
-            homeX: xPos,
-            homeY: yPos,
-            targetX: null,
-            targetY: null,
-            roamRadius: 8,
-            actionTimer: 2 + Math.random() * 6,
-            walkFrame: 0,
-            animTimer: Math.random() * 5,
-            isBlinking: false,
-            blinkTimer: 1.5 + Math.random() * 3,
-            bubble: null,
-            bubbleTimer: 1 + Math.random() * 14
-          });
-          created++;
-        }
-        // 우측 하객석
-        for (let c = 0; c < colsPerSide && created < targetCount; c++) {
-          const xPos = 671 + c * 46;
-          const gender = (r + c + 1) % 2 === 0 ? 'female' : 'male';
-          const presetIdx = (r * 7 + c * 2 + created) % 10;
-          const name = KOREAN_NAMES[(created + 7) % KOREAN_NAMES.length] + (created >= KOREAN_NAMES.length ? created : '');
-          NPC_LIST.push({
-            id: 'npc_' + created,
-            name,
-            gender,
-            presetIdx,
-            isGroom: false,
-            isBride: false,
-            isSeated: true,
-            behaviorState: 'seated',
-            x: xPos,
-            y: yPos,
-            homeX: xPos,
-            homeY: yPos,
-            targetX: null,
-            targetY: null,
-            roamRadius: 8,
-            actionTimer: 2 + Math.random() * 6,
-            walkFrame: 0,
-            animTimer: Math.random() * 5,
-            isBlinking: false,
-            blinkTimer: 1.5 + Math.random() * 3,
-            bubble: null,
-            bubbleTimer: 1 + Math.random() * 14
-          });
-          created++;
-        }
-      }
-
-      // 2) 나머지 하객을 외곽 통로·포토존·방명록/축의금 데스크·하단 가든 로비에 분산 배치
-      const extraZones = [
-        { x: 145, y: 470 }, { x: 145, y: 620 }, { x: 145, y: 770 }, { x: 145, y: 920 },
-        { x: 145, y: 1070 }, { x: 145, y: 1220 }, { x: 145, y: 1370 }, { x: 145, y: 1520 },
-        { x: 935, y: 470 }, { x: 935, y: 620 }, { x: 935, y: 770 }, { x: 935, y: 920 },
-        { x: 935, y: 1070 }, { x: 935, y: 1220 }, { x: 935, y: 1370 }, { x: 935, y: 1520 },
-        { x: 260, y: 1730 }, { x: 350, y: 1750 }, { x: 440, y: 1740 }, { x: 640, y: 1740 },
-        { x: 730, y: 1750 }, { x: 820, y: 1730 }, { x: 250, y: 1940 }, { x: 360, y: 1960 },
-        { x: 470, y: 1950 }, { x: 610, y: 1950 }, { x: 720, y: 1960 }, { x: 830, y: 1940 },
-        { x: 310, y: 2050 }, { x: 430, y: 2065 }, { x: 540, y: 2055 }, { x: 650, y: 2065 },
-        { x: 770, y: 2050 }, { x: 245, y: 310 }, { x: 835, y: 310 }, { x: 245, y: 1840 },
-        { x: 785, y: 1840 }, { x: 445, y: 375 }, { x: 635, y: 375 }, { x: 445, y: 1640 },
-        { x: 635, y: 1640 }, { x: 185, y: 1670 }, { x: 895, y: 1670 }, { x: 540, y: 1920 }
-      ];
-
-      let zoneIdx = 0;
-      while (created < targetCount) {
-        const z = extraZones[zoneIdx % extraZones.length];
-        const lap = Math.floor(zoneIdx / extraZones.length);
-        const jitterX = ((created * 19) % 29) - 14 + lap * 12;
-        const jitterY = ((created * 23) % 29) - 14;
-        const xPos = Math.max(95, Math.min(STATE.world.width - 95, z.x + jitterX));
-        const yPos = Math.max(290, Math.min(STATE.world.height - 95, z.y + jitterY));
-        const gender = created % 2 === 0 ? 'male' : 'female';
-        const presetIdx = (created * 4 + zoneIdx) % 10;
-        const name = KOREAN_NAMES[(created + 13) % KOREAN_NAMES.length] + (created >= KOREAN_NAMES.length ? created : '');
+        const existing = prevMap.get(rec.id);
+        const isOnline = onlineVisitorIds.has(rec.id);
+        const startX = existing ? existing.x : rec.lastX || 540;
+        const startY = existing ? existing.y : rec.lastY || 1760;
 
         NPC_LIST.push({
-          id: 'npc_' + created,
-          name,
-          gender,
-          presetIdx,
+          id: rec.id,
+          name: rec.name || '하객님',
+          gender: rec.gender === 'male' ? 'male' : 'female',
+          presetIdx: Number.isFinite(rec.presetIdx) ? rec.presetIdx : 0,
           isGroom: false,
           isBride: false,
-          isSeated: false,
-          behaviorState: 'roaming',
-          x: xPos,
-          y: yPos,
-          homeX: xPos,
-          homeY: yPos,
-          targetX: null,
-          targetY: null,
-          roamRadius: 48,
-          actionTimer: 0.8 + Math.random() * 2.5,
-          walkFrame: 0,
-          animTimer: Math.random() * 5,
+          isSeated: existing ? existing.isSeated : false,
+          behaviorState: existing ? existing.behaviorState : 'roaming',
+          isOnline,
+          lastMessage: rec.lastMessage || null,
+          x: startX,
+          y: startY,
+          homeX: startX,
+          homeY: startY,
+          targetX: existing ? existing.targetX : null,
+          targetY: existing ? existing.targetY : null,
+          roamRadius: 56,
+          actionTimer: existing ? existing.actionTimer : 1 + Math.random() * 3,
+          walkFrame: existing ? existing.walkFrame : 0,
+          animTimer: existing ? existing.animTimer : Math.random() * 4,
           isBlinking: false,
-          blinkTimer: 1.4 + Math.random() * 3.2,
-          bubble: null,
-          bubbleTimer: 2 + Math.random() * 18
+          blinkTimer: 1.5 + Math.random() * 3,
+          bubble: existing ? existing.bubble : null,
+          bubbleTimer: existing ? existing.bubbleTimer : 2 + Math.random() * 8
         });
-        created++;
-        zoneIdx++;
-      }
+      });
 
-      updateCrowdCounterUI();
+      updateVisitorCounterUI();
     }
 
-    // 모든 하객석 좌석 목록 및 빈 자리 탐색 헬퍼
+    function upsertVisitorRecord(recordData) {
+      VISITOR_RECORDS = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []);
+      const idx = VISITOR_RECORDS.findIndex((r) => r.id === recordData.id);
+      if (idx >= 0) {
+        VISITOR_RECORDS[idx] = { ...VISITOR_RECORDS[idx], ...recordData };
+      } else {
+        VISITOR_RECORDS.push(recordData);
+      }
+      saveJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, VISITOR_RECORDS);
+      broadcastSyncEvent({ type: 'SYNC_STATE' });
+      updateVisitorCounterUI();
+    }
+
     function getAllSeatSlots() {
       const slots = [];
       const rows = 16;
@@ -834,21 +870,20 @@
     }
 
     function pickNearbyRoamTarget(npc) {
-      const rad = npc.roamRadius || 48;
+      const rad = npc.roamRadius || 56;
       for (let attempt = 0; attempt < 6; attempt++) {
         const ang = Math.random() * Math.PI * 2;
         const dist = 14 + Math.random() * rad;
         const tx = Math.max(95, Math.min(STATE.world.width - 95, npc.homeX + Math.cos(ang) * dist));
         const ty = Math.max(290, Math.min(STATE.world.height - 95, npc.homeY + Math.sin(ang) * dist));
-        // 버진로드 중앙 러너(x: 458~622, y: 305~1860)는 과도하게 가로막지 않도록 회피
         const onAisle = tx > 455 && tx < 625 && ty > 305 && ty < 1860;
         if (!onAisle) {
           return { x: tx, y: ty };
         }
       }
       return {
-        x: Math.max(95, Math.min(STATE.world.width - 95, npc.homeX + ((Math.random() - 0.5) * 32))),
-        y: Math.max(290, Math.min(STATE.world.height - 95, npc.homeY + ((Math.random() - 0.5) * 32)))
+        x: Math.max(95, Math.min(STATE.world.width - 95, npc.homeX + (Math.random() - 0.5) * 32)),
+        y: Math.max(290, Math.min(STATE.world.height - 95, npc.homeY + (Math.random() - 0.5) * 32))
       };
     }
 
@@ -858,7 +893,6 @@
         return;
       }
 
-      // 착석 중인 하객이 간혹 일어나 주변을 서성일 수 있도록 확률 부여
       if (npc.behaviorState === 'seated') {
         npc.walkFrame = 0;
         npc.actionTimer -= dt;
@@ -879,7 +913,6 @@
         return;
       }
 
-      // 미착석(서성이는) 하객: 빈 좌석이 생기면 찾아 앉거나 주변을 천천히 거닒
       if (npc.targetX !== null && npc.targetY !== null) {
         const toX = npc.targetX - npc.x;
         const toY = npc.targetY - npc.y;
@@ -915,7 +948,6 @@
       npc.walkFrame = 0;
       npc.actionTimer -= dt;
       if (npc.actionTimer <= 0) {
-        // 35% 확률로 주변 빈 의자를 찾아 착석, 나머지는 주변을 조금씩 서성임
         if (Math.random() < 0.35) {
           const seat = findEmptySeatForNpc(npc);
           if (seat) {
@@ -934,27 +966,108 @@
     }
 
     // =========================================================================
-    // 4. 아바타 선택 그리드 · 프리뷰 · 인원 토글 UI
+    // 4. 아바타 선택 그리드 · 프리뷰 · 온라인/누적 인원 카운터 UI
     // =========================================================================
-    function updateCrowdCounterUI() {
-      const countEl = document.getElementById('crowdCountText');
-      if (!countEl) return;
-      const baseCount = STATE.crowd200Mode ? 200 : 42;
-      const total = STATE.entered ? baseCount + 1 : baseCount;
-      countEl.textContent = `${total}명`;
-    }
+    function updateVisitorCounterUI() {
+      const onlineEl = document.getElementById('onlineCountText');
+      const totalEl = document.getElementById('totalCountText');
 
-    function toggleCrowdMode() {
-      STATE.crowd200Mode = !STATE.crowd200Mode;
-      buildNpcList();
-      showToast(
-        STATE.crowd200Mode
-          ? '200명 하객 입장 모드로 전환되었습니다.'
-          : '소규모 하객 모드로 전환되었습니다.'
+      const activeMap = getActiveSessionsMap();
+      const onlineIds = new Set(
+        Object.values(activeMap)
+          .map((s) => s && s.visitorId)
+          .filter(Boolean)
       );
+      if (STATE.entered && STATE.visitorId) {
+        onlineIds.add(STATE.visitorId);
+      }
+
+      const records = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []);
+      const totalUniqueIds = new Set(records.map((r) => r && r.id).filter(Boolean));
+      if (STATE.entered && STATE.visitorId) {
+        totalUniqueIds.add(STATE.visitorId);
+      }
+
+      STATE.onlineCount = onlineIds.size;
+      STATE.totalParticipatedCount = totalUniqueIds.size;
+
+      if (onlineEl) onlineEl.textContent = `${STATE.onlineCount}명`;
+      if (totalEl) totalEl.textContent = `${STATE.totalParticipatedCount}명`;
     }
 
-      function selectGender(gender) {
+    function openVisitorSummaryModal() {
+      currentModalType = 'visitors';
+      const modal = document.getElementById('infoModal');
+      const titleEl = document.getElementById('infoModalTitle');
+      const bodyEl = document.getElementById('infoModalBody');
+      titleEl.textContent = '👥 웨딩홀 참여 하객 현황';
+      renderVisitorSummaryBody(bodyEl);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderVisitorSummaryBody(container) {
+      if (!container) return;
+      updateVisitorCounterUI();
+      const activeMap = getActiveSessionsMap();
+      const onlineIds = new Set(
+        Object.values(activeMap)
+          .map((s) => s && s.visitorId)
+          .filter(Boolean)
+      );
+      if (STATE.entered && STATE.visitorId) onlineIds.add(STATE.visitorId);
+
+      const records = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []).slice().reverse();
+
+      const listHtml = records.length
+        ? records
+            .map((rec) => {
+              const isOnline = onlineIds.has(rec.id);
+              const isMe = STATE.entered && rec.id === STATE.visitorId;
+              const statusBadge = isOnline
+                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-900/70 text-emerald-300 border border-emerald-500/30">온라인</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2e231e] text-[#c7b092]">기록 아바타</span>`;
+              const meBadge = isMe
+                ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#cfa066] text-[#19120f]">나</span>`
+                : '';
+
+              return `
+                <div class="rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/22 p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-semibold text-xs sm:text-sm text-[#fff8ee] truncate">${escapeHtml(rec.name)}</span>
+                      ${meBadge}
+                    </div>
+                    <div class="text-[11px] text-[#b49a7c] mt-0.5 truncate">
+                      ${rec.lastMessage ? `“${escapeHtml(rec.lastMessage)}”` : `${escapeHtml(rec.joinedAt || '방금 입장')}`}
+                    </div>
+                  </div>
+                  <div class="shrink-0">${statusBadge}</div>
+                </div>
+              `;
+            })
+            .join('')
+        : `<div class="text-center py-8 text-xs text-[#cbb394]">아직 입장한 하객이 없습니다. 첫 번째로 웨딩홀에 입장해 보세요!</div>`;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-[#231a16] border border-[#d6b482]/25 p-3.5 text-center">
+            <div class="text-xs text-[#cbb394]">현재 실시간 온라인</div>
+            <div class="font-serif-kr text-xl font-bold text-emerald-300 mt-1">${STATE.onlineCount}명</div>
+          </div>
+          <div class="rounded-2xl bg-[#231a16] border border-[#d6b482]/25 p-3.5 text-center">
+            <div class="text-xs text-[#cbb394]">실제 누적 참여 인원</div>
+            <div class="font-serif-kr text-xl font-bold text-[#f5d29b] mt-1">${STATE.totalParticipatedCount}명</div>
+          </div>
+        </div>
+        <p class="text-xs text-[#cbb394] leading-relaxed">
+          한 번 입장한 하객의 가상 아바타는 브라우저를 닫아도 웨딩홀에 축하 기록으로 남습니다.
+        </p>
+        <div class="space-y-2">${listHtml}</div>
+      `;
+    }
+
+    function selectGender(gender) {
       STATE.player.gender = gender === 'male' ? 'male' : 'female';
       const femaleBtn = document.getElementById('genderFemaleBtn');
       const maleBtn = document.getElementById('genderMaleBtn');
@@ -1018,7 +1131,6 @@
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // 은은한 배경 원형 하이라이트
       ctx.fillStyle = '#FBF2E8';
       ctx.beginPath();
       ctx.arc(canvas.width / 2, canvas.height * 0.56, 46, 0, Math.PI * 2);
@@ -1065,19 +1177,52 @@
       }
     }
 
+    function formatKoreanTimestamp() {
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      return `${month}월 ${day}일 ${hours}:${mins}`;
+    }
+
     function enterWeddingHall() {
       const nickInput = document.getElementById('nicknameInput');
       const rawName = nickInput ? nickInput.value.trim() : '';
-      STATE.player.name = rawName || '하객님';
-      STATE.player.x = 540;
-      STATE.player.y = 1780;
+      const finalName = rawName || '하객님';
+
+      if (!STATE.visitorId) {
+        STATE.visitorId = 'visitor_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      const existingCount = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []).length;
+      const spawnOffsetX = ((existingCount % 5) - 2) * 38;
+      const spawnOffsetY = Math.floor(existingCount / 5) * 32;
+
+      STATE.player.name = finalName;
+      if (!STATE.entered) {
+        STATE.player.x = Math.max(160, Math.min(920, 540 + spawnOffsetX));
+        STATE.player.y = Math.max(1650, Math.min(2020, 1780 + spawnOffsetY));
+        STATE.camera.x = STATE.player.x;
+        STATE.camera.y = STATE.player.y - 80;
+      }
       STATE.player.targetX = null;
       STATE.player.targetY = null;
-      STATE.camera.x = 540;
-      STATE.camera.y = 1680;
       STATE.entered = true;
 
-      updateCrowdCounterUI();
+      upsertVisitorRecord({
+        id: STATE.visitorId,
+        name: finalName,
+        gender: STATE.player.gender,
+        presetIdx: STATE.player.presetIdx,
+        lastX: Math.round(STATE.player.x),
+        lastY: Math.round(STATE.player.y),
+        joinedAt: formatKoreanTimestamp(),
+        lastMessage: STATE.player.bubble || null
+      });
+
+      sendOnlineHeartbeat();
+      syncNpcListFromVisitorRecords();
 
       const modal = document.getElementById('avatarModal');
       if (modal) {
@@ -1131,7 +1276,6 @@
       }
     }
 
-    // 고급스러운 다채로운 플라워 클러스터 (버진로드 밀집 연출용: 피오니·로즈·달리아·화이트블라썸·골드스프레이)
     function drawVariedFlowerCluster(cx, cy, scale = 1, angle = 0, variantSeed = 0) {
       ctx.save();
       ctx.translate(cx, cy);
@@ -1146,7 +1290,6 @@
       ];
       const pal = palettes[Math.abs(variantSeed) % palettes.length];
 
-      // 뒷쪽 잎사귀
       ctx.fillStyle = pal.leaf;
       [-0.75, 0.75].forEach((dir) => {
         ctx.save();
@@ -1157,7 +1300,6 @@
         ctx.restore();
       });
 
-      // 메인 꽃송이(겹꽃잎 로즈/피오니 형태)
       const petals = 7;
       for (let i = 0; i < petals; i++) {
         const ang = (Math.PI * 2 * i) / petals + (variantSeed % 3) * 0.2;
@@ -1170,7 +1312,6 @@
         ctx.restore();
       }
 
-      // 꽃 중심부 & 골드 포인트
       ctx.fillStyle = pal.center;
       ctx.beginPath();
       ctx.arc(0, 0, 4.4, 0, Math.PI * 2);
@@ -1181,7 +1322,6 @@
       ctx.arc(-1.2, -1.2, 1.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // 보조 작은 꽃봉오리 2개
       [-1, 1].forEach((side) => {
         const bx = side * 14;
         const by = side === -1 ? -6 : 6;
@@ -1198,12 +1338,10 @@
       ctx.restore();
     }
 
-    // 다단 크리스탈 & 샴페인 골드 샹들리에 드로잉 헬퍼
     function drawLuxuryChandelier(cx, cy, radius = 36, seed = 0, isMain = false) {
       ctx.save();
       ctx.translate(cx, cy);
 
-      // 은은한 샴페인 골드 & 웜 앰버 할로 광원
       const haloR = radius * (isMain ? 5.6 : 4.5);
       const halo = ctx.createRadialGradient(0, 4, radius * 0.12, 0, 4, haloR);
       halo.addColorStop(0, isMain ? 'rgba(255, 232, 184, 0.42)' : 'rgba(255, 222, 166, 0.28)');
@@ -1214,7 +1352,6 @@
       ctx.arc(0, 4, haloR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 천장 체인 / 서스펜션 로드
       const chainTop = -radius * (isMain ? 1.55 : 1.35);
       ctx.strokeStyle = 'rgba(232, 198, 138, 0.55)';
       ctx.lineWidth = isMain ? 2 : 1.4;
@@ -1223,7 +1360,6 @@
       ctx.lineTo(0, -radius * 0.35);
       ctx.stroke();
 
-      // 상단 크라운 캐노피
       ctx.fillStyle = '#D8B072';
       ctx.beginPath();
       ctx.moveTo(-radius * 0.24, -radius * 0.35);
@@ -1232,7 +1368,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 상단 링 & 하단 티어 링 타원 투영
       const drawTierRing = (rx, ry, yOff, lineW) => {
         ctx.strokeStyle = 'rgba(240, 210, 156, 0.85)';
         ctx.lineWidth = lineW;
@@ -1240,7 +1375,6 @@
         ctx.ellipse(0, yOff, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 링 내부 골드 리브
         ctx.strokeStyle = 'rgba(212, 172, 110, 0.35)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -1254,7 +1388,6 @@
       const lowerRy = radius * 0.44;
       const lowerY = radius * 0.24;
 
-      // 상·하단 링을 잇는 골드 암 & 크리스탈 드롭 가랜드
       const spokeCount = isMain ? 10 : 8;
       for (let i = 0; i < spokeCount; i++) {
         const ang = (Math.PI * 2 * i) / spokeCount + seed * 0.25;
@@ -1263,7 +1396,6 @@
         const lx = Math.cos(ang) * lowerRx;
         const ly = lowerY + Math.sin(ang) * lowerRy;
 
-        // 곡선 암 & 크리스탈 프리즘 드롭
         ctx.strokeStyle = 'rgba(228, 192, 134, 0.5)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -1271,7 +1403,6 @@
         ctx.quadraticCurveTo((ux + lx) * 0.55, (uy + ly) * 0.5 - 4, lx, ly);
         ctx.stroke();
 
-        // 크리스탈 프리즘 펜던트 (다이아몬드/티어드롭 광채)
         const dropY = ly + radius * 0.24;
         ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 232, 0.88)' : 'rgba(245, 216, 164, 0.75)';
         ctx.beginPath();
@@ -1282,7 +1413,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // 촛불 스탠드 & 빛망울
         ctx.fillStyle = '#F3D7A4';
         ctx.fillRect(lx - 1.3, ly - 7, 2.6, 7);
 
@@ -1299,7 +1429,6 @@
       drawTierRing(upperRx, upperRy, -radius * 0.14, 1.5);
       drawTierRing(lowerRx, lowerRy, lowerY, isMain ? 2.1 : 1.7);
 
-      // 중앙 크리스탈 코어 피니얼
       const coreGrad = ctx.createLinearGradient(0, -radius * 0.35, 0, lowerY + radius * 0.35);
       coreGrad.addColorStop(0, '#FFF8E7');
       coreGrad.addColorStop(0.5, '#D9AF6E');
@@ -1316,7 +1445,6 @@
       ctx.restore();
     }
 
-    // 웅장한 석조 필라스터 & 아치 드로잉 헬퍼
     function drawGrandStoneColumn(x, y, w, h) {
       const stoneGrad = ctx.createLinearGradient(x, y, x + w, y);
       stoneGrad.addColorStop(0, '#231E1C');
@@ -1332,7 +1460,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // 석조 세로 홈(플루팅) 디테일
       ctx.strokeStyle = 'rgba(12, 9, 8, 0.55)';
       ctx.lineWidth = 1.5;
       const flutes = 3;
@@ -1344,7 +1471,6 @@
         ctx.stroke();
       }
 
-      // 상·하단 석조 캐피탈 & 베이스 몰딩
       ctx.fillStyle = '#3E3530';
       ctx.fillRect(x - 4, y, w + 8, 10);
       ctx.fillRect(x - 4, y + h - 10, w + 8, 10);
@@ -1353,7 +1479,6 @@
     function drawGardenHallBackground() {
       const { width: W, height: H } = STATE.world;
 
-      // 1. 웅장한 다크 스톤 & 에스프레소 홀 플로어
       const floorGrad = ctx.createLinearGradient(0, 0, 0, H);
       floorGrad.addColorStop(0, '#120E0C');
       floorGrad.addColorStop(0.45, '#191412');
@@ -1361,7 +1486,6 @@
       ctx.fillStyle = floorGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // 대형 석조 슬래브 격자 라인
       ctx.strokeStyle = 'rgba(216, 184, 138, 0.06)';
       ctx.lineWidth = 1;
       for (let x = 0; x <= W; x += 108) {
@@ -1377,7 +1501,6 @@
         ctx.stroke();
       }
 
-      // 2. 메인 석조 성전 상부 스포트라이트 & 핀조명 광원
       const stageBeam = ctx.createRadialGradient(W * 0.5, 210, 30, W * 0.5, 290, 560);
       stageBeam.addColorStop(0, 'rgba(250, 222, 174, 0.32)');
       stageBeam.addColorStop(0.5, 'rgba(210, 168, 112, 0.11)');
@@ -1385,7 +1508,6 @@
       ctx.fillStyle = stageBeam;
       ctx.fillRect(0, 0, W, 860);
 
-      // 메인 홀 상단에서 내려오는 은은한 라이트 빔
       const lightShaft = ctx.createLinearGradient(W * 0.5, 95, W * 0.5, 420);
       lightShaft.addColorStop(0, 'rgba(255, 232, 188, 0.16)');
       lightShaft.addColorStop(0.65, 'rgba(232, 194, 136, 0.05)');
@@ -1412,7 +1534,6 @@
         });
       }
 
-      // 3. 화면 주변에는 꽃을 두지 않고, 웅장한 다크 석조 성벽과 석조 기둥, 샹들리에 & 불빛 배치
       ctx.fillStyle = 'rgba(13, 10, 9, 0.88)';
       ctx.fillRect(0, 0, 92, H);
       ctx.fillRect(W - 92, 0, 92, H);
@@ -1430,7 +1551,6 @@
         drawGrandStoneColumn(24, py, 36, 170);
         drawGrandStoneColumn(W - 60, py, 36, 170);
 
-        // 화면 주변 석조 기둥 옆 따뜻한 월 램프 불빛
         [-1, 1].forEach((side) => {
           const lampX = side === -1 ? 74 : W - 74;
           const lampY = py + 72;
@@ -1450,7 +1570,6 @@
         });
       }
 
-      // 화면 주변(좌우 외곽 라인 & 로비 상단/하단) 샹들리에 모형 및 불빛
       const perimeterChandeliers = [
         { x: 126, y: 235, r: 30 },
         { x: W - 126, y: 235, r: 30 },
@@ -1468,7 +1587,6 @@
         drawLuxuryChandelier(ch.x, ch.y, ch.r, idx, false);
       });
 
-      // 4. 메인 홀: 고풍스러운 석조 성전 파사드·이중 아치·코퍼드 단상·중앙 크리스탈 샹들리에
       const templeBack = ctx.createLinearGradient(270, 88, 810, 314);
       templeBack.addColorStop(0, '#161210');
       templeBack.addColorStop(0.5, '#261F1B');
@@ -1481,7 +1599,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // 메인 성전 상단 페디먼트(삼각 석조 박공) & 샴페인 골드 몰딩
       ctx.fillStyle = '#241D19';
       ctx.strokeStyle = 'rgba(232, 198, 144, 0.58)';
       ctx.lineWidth = 1.8;
@@ -1493,7 +1610,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // 메인 홀 중심 깊은 석조 리세스 & 이중 아치 프레임
       const recessGrad = ctx.createLinearGradient(0, 128, 0, 300);
       recessGrad.addColorStop(0, 'rgba(12, 9, 8, 0.85)');
       recessGrad.addColorStop(0.6, 'rgba(34, 27, 23, 0.65)');
@@ -1508,7 +1624,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 외곽 석조 아치 라인
       ctx.strokeStyle = 'rgba(232, 198, 144, 0.45)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -1519,7 +1634,6 @@
       ctx.lineTo(718, 298);
       ctx.stroke();
 
-      // 내부 섬세한 골드 아치 라인
       ctx.strokeStyle = 'rgba(232, 198, 144, 0.22)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -1530,10 +1644,8 @@
       ctx.lineTo(698, 298);
       ctx.stroke();
 
-      // 메인 홀 상단 웅장한 다단 크리스탈 샹들리에 & 빛 효과
       drawLuxuryChandelier(540, 158, 46, 2, true);
 
-      // 메인 홀 좌우 석조 니치 & 샴페인 골드 캔들 스탠드 모형
       [-1, 1].forEach((dir) => {
         const nx = 540 + dir * 138;
         const ny = 212;
@@ -1546,7 +1658,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // 스탠드 받침대 & 3단 촛대
         ctx.strokeStyle = 'rgba(234, 200, 146, 0.75)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -1571,11 +1682,9 @@
         });
       });
 
-      // 메인 단상 좌우 웅장한 석조 기둥
       drawGrandStoneColumn(312, 128, 30, 174);
       drawGrandStoneColumn(738, 128, 30, 174);
 
-      // 단상 앞쪽 석조 계단 단차
       for (let step = 0; step < 3; step++) {
         const sy = 294 + step * 7;
         const sw = 440 + step * 18;
@@ -1589,7 +1698,6 @@
         ctx.stroke();
       }
 
-      // 5. 길게 뻗은 다크 벨벳 & 샴페인 골드 버진로드 러너 (y: 315 ~ 1865)
       const runnerGrad = ctx.createLinearGradient(0, 315, 0, 1865);
       runnerGrad.addColorStop(0, '#2C1F1A');
       runnerGrad.addColorStop(0.5, '#221814');
@@ -1611,7 +1719,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 버진로드 양옆에 꽃을 빼곡히 배치 (38개 스텝 × 좌우 = 총 76개 다채로운 플라워 클러스터)
       for (let i = 0; i < 38; i++) {
         const fy = 336 + i * 40;
         [-1, 1].forEach((dir, sIdx) => {
@@ -1638,7 +1745,6 @@
         });
       }
 
-      // 6. 좌우 16열 다크 시트 & 골드 포인트 라인
       for (let r = 0; r < 16; r++) {
         const by = 438 + r * 78;
         ctx.fillStyle = 'rgba(42, 31, 26, 0.85)';
@@ -1652,8 +1758,9 @@
       }
     }
 
+    let positionSyncTimer = 0;
+
     function updateSimulation(dt) {
-      // 배경 꽃잎 이동
       STATE.ambientPetals.forEach((p) => {
         p.sway += dt * 1.8;
         p.x += (p.vx + Math.cos(p.sway) * 10) * dt;
@@ -1666,7 +1773,6 @@
         if (p.x > STATE.world.width) p.x = 0;
       });
 
-      // 클릭/터치 파티클
       for (let i = STATE.particles.length - 1; i >= 0; i--) {
         const pt = STATE.particles[i];
         pt.life -= dt;
@@ -1675,7 +1781,6 @@
         if (pt.life <= 0) STATE.particles.splice(i, 1);
       }
 
-      // 플레이어 이동 처리
       const p = STATE.player;
       let dx = 0;
       let dy = 0;
@@ -1711,11 +1816,27 @@
 
       if (moving) {
         p.walkFrame = Math.floor(performance.now() / 160) % 2 === 0 ? 1 : 2;
+        if (STATE.entered && STATE.visitorId) {
+          positionSyncTimer += dt;
+          if (positionSyncTimer >= 0.45) {
+            positionSyncTimer = 0;
+            broadcastSyncEvent({
+              type: 'PLAYER_MOVE',
+              visitorId: STATE.visitorId,
+              x: Math.round(p.x),
+              y: Math.round(p.y)
+            });
+            upsertVisitorRecord({
+              id: STATE.visitorId,
+              lastX: Math.round(p.x),
+              lastY: Math.round(p.y)
+            });
+          }
+        }
       } else {
         p.walkFrame = 0;
       }
 
-      // 눈 깜빡임 & 말풍선 타이머
       p.blinkTimer -= dt;
       if (p.blinkTimer <= 0) {
         p.isBlinking = !p.isBlinking;
@@ -1727,7 +1848,7 @@
         if (p.bubbleTimer <= 0) p.bubble = null;
       }
 
-      // NPC 상태 & 랜덤 축하 말풍선(화면 내 최대 2개만 표시해 깔끔함 유지)
+      // 실제 입장 기록으로 남은 가상 아바타들도 자연스럽게 움직이며 축하 말풍선 표시
       let activeBubbles = NPC_LIST.filter((n) => n.bubble && n.bubbleTimer > 0).length;
 
       NPC_LIST.forEach((npc) => {
@@ -1746,16 +1867,17 @@
             activeBubbles = Math.max(0, activeBubbles - 1);
           }
         } else if (!npc.isGroom && !npc.isBride) {
-          npc.bubbleTimer = 5 + Math.random() * 14;
+          npc.bubbleTimer = 6 + Math.random() * 14;
           if (activeBubbles < 2 && Math.random() < 0.28) {
-            npc.bubble = CONGRATULATORY_MESSAGES[Math.floor(Math.random() * CONGRATULATORY_MESSAGES.length)];
-            npc.bubbleTimer = 3.2;
+            npc.bubble =
+              npc.lastMessage ||
+              CONGRATULATORY_MESSAGES[Math.floor(Math.random() * CONGRATULATORY_MESSAGES.length)];
+            npc.bubbleTimer = 3.4;
             activeBubbles++;
           }
         }
       });
 
-      // 카메라 부드러운 추적 (상·하단 HUD 안전 영역 오프셋 반영)
       const scale = getViewScale();
       const viewW = window.innerWidth / scale;
       const viewH = window.innerHeight / scale;
@@ -1777,7 +1899,6 @@
         !!ent.isBride
       );
 
-      // 발밑 그림자
       ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
       ctx.beginPath();
       ctx.ellipse(ent.x, ent.y + 34, 18, 6.5, 0, 0, Math.PI * 2);
@@ -1793,7 +1914,8 @@
         name: ent.name,
         bubble: ent.bubble,
         isPlayer,
-        isCouple: !!(ent.isGroom || ent.isBride)
+        isCouple: !!(ent.isGroom || ent.isBride),
+        isOnline: isPlayer || !!ent.isOnline
       };
     }
 
@@ -1808,14 +1930,14 @@
 
       drawGardenHallBackground();
 
-      // 모든 캐릭터 깊이(Y) 정렬 후 렌더링 (이름표는 별도 큐에 담아 최상단 표시)
       const renderables = NPC_LIST.map((npc) => ({ ...npc, isPlayer: false }));
       if (STATE.entered) {
         renderables.push({
           ...STATE.player,
           isGroom: false,
           isBride: false,
-          isPlayer: true
+          isPlayer: true,
+          isOnline: true
         });
       }
       renderables.sort((a, b) => a.y - b.y);
@@ -1825,7 +1947,6 @@
         labelsToDraw.push(drawCharacterEntity(ent, ent.isPlayer));
       });
 
-      // 꽃잎 & 파티클
       STATE.ambientPetals.forEach((pt) => {
         ctx.fillStyle = pt.color;
         ctx.beginPath();
@@ -1842,14 +1963,14 @@
       });
       ctx.globalAlpha = 1;
 
-      // 최상단 이름표 & 말풍선 레이어 (모든 캐릭터 이름 상시 노출)
       labelsToDraw.forEach((lb) => {
         ctx.save();
         ctx.font = lb.isPlayer
           ? '700 11.5px Pretendard, sans-serif'
           : '600 11px Pretendard, sans-serif';
         const textW = ctx.measureText(lb.name).width;
-        const boxW = textW + 14;
+        const dotSpace = !lb.isCouple && lb.isOnline ? 10 : 0;
+        const boxW = textW + 14 + dotSpace;
         const boxH = 19;
         const bx = lb.x - boxW / 2;
         const by = lb.y - boxH;
@@ -1866,10 +1987,17 @@
         ctx.fill();
         if (ctx.strokeStyle !== 'transparent') ctx.stroke();
 
+        if (!lb.isCouple && lb.isOnline) {
+          ctx.fillStyle = lb.isPlayer ? '#14532D' : '#34D399';
+          ctx.beginPath();
+          ctx.arc(bx + 9, by + boxH / 2, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.fillStyle = lb.isPlayer ? '#1A120E' : lb.isCouple ? '#FFFFFF' : '#F6E8D5';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(lb.name, lb.x, by + boxH / 2 + 0.5);
+        ctx.fillText(lb.name, lb.x + dotSpace / 2, by + boxH / 2 + 0.5);
 
         if (lb.bubble) {
           ctx.font = '600 11.5px Pretendard, sans-serif';
@@ -1962,6 +2090,19 @@
       STATE.player.bubble = msg;
       STATE.player.bubbleTimer = 4.2;
       input.value = '';
+
+      if (STATE.entered && STATE.visitorId) {
+        upsertVisitorRecord({
+          id: STATE.visitorId,
+          lastMessage: msg
+        });
+        broadcastSyncEvent({
+          type: 'PLAYER_CHAT',
+          visitorId: STATE.visitorId,
+          message: msg
+        });
+      }
+
       showToast('축하 메시지가 말풍선으로 전달되었습니다! 💬');
     }
 
@@ -1996,7 +2137,6 @@
       currentModalType = null;
     }
 
-    // 사진첩: 직접 업로드 & 삭제 지원
     function renderGalleryBody(container) {
       const cardsHtml = GALLERY_PHOTOS.length
         ? GALLERY_PHOTOS.map((p) => {
@@ -2053,6 +2193,7 @@
             caption: '직접 업로드한 사진',
             src: ev.target.result
           });
+          saveJsonStorage(STORAGE_KEYS.GALLERY, GALLERY_PHOTOS);
           if (currentModalType === 'gallery') {
             renderGalleryBody(document.getElementById('infoModalBody'));
           }
@@ -2066,12 +2207,12 @@
       const idx = GALLERY_PHOTOS.findIndex((item) => item.id === photoId);
       if (idx !== -1) {
         GALLERY_PHOTOS.splice(idx, 1);
+        saveJsonStorage(STORAGE_KEYS.GALLERY, GALLERY_PHOTOS);
         renderGalleryBody(document.getElementById('infoModalBody'));
         showToast('사진이 삭제되었습니다.');
       }
     }
 
-    // 방명록: 참석/불참/미정 입력 + 관리자 전용 참석 여부 결과 조회
     function renderGuestbookBody(container) {
       const attendCount = GUESTBOOK_ENTRIES.filter((x) => x.rsvp === 'attend').length;
       const absentCount = GUESTBOOK_ENTRIES.filter((x) => x.rsvp === 'absent').length;
@@ -2113,30 +2254,35 @@
           </div>
         `;
 
-      const listHtml = filtered.map((item) => {
-        const badgeInfo = item.rsvp === 'attend'
-          ? { label: '참석', cls: 'bg-[#264231] text-[#a7dfb9]' }
-          : item.rsvp === 'absent'
-            ? { label: '불참', cls: 'bg-[#472525] text-[#f0adad]' }
-            : { label: '미정', cls: 'bg-[#453620] text-[#f0d39e]' };
+      const listHtml = filtered.length
+        ? filtered
+            .map((item) => {
+              const badgeInfo =
+                item.rsvp === 'attend'
+                  ? { label: '참석', cls: 'bg-[#264231] text-[#a7dfb9]' }
+                  : item.rsvp === 'absent'
+                    ? { label: '불참', cls: 'bg-[#472525] text-[#f0adad]' }
+                    : { label: '미정', cls: 'bg-[#453620] text-[#f0d39e]' };
 
-        const badgeHtml = STATE.isAdmin
-          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeInfo.cls}">${badgeInfo.label}</span>`
-          : '';
+              const badgeHtml = STATE.isAdmin
+                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeInfo.cls}">${badgeInfo.label}</span>`
+                : '';
 
-        return `
-          <div class="rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/22 p-3 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-xs sm:text-sm text-[#fff8ee]">${escapeHtml(item.name)}</span>
-                ${badgeHtml}
-              </div>
-              <span class="text-[11px] text-[#b49a7c]">${escapeHtml(item.time)}</span>
-            </div>
-            <p class="text-xs sm:text-sm text-[#e8d5bc] leading-relaxed">${escapeHtml(item.message)}</p>
-          </div>
-        `;
-      }).join('');
+              return `
+                <div class="rounded-2xl bg-[#241b17]/95 border border-[#d6b482]/22 p-3 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="font-semibold text-xs sm:text-sm text-[#fff8ee]">${escapeHtml(item.name)}</span>
+                      ${badgeHtml}
+                    </div>
+                    <span class="text-[11px] text-[#b49a7c]">${escapeHtml(item.time)}</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-[#e8d5bc] leading-relaxed">${escapeHtml(item.message)}</p>
+                </div>
+              `;
+            })
+            .join('')
+        : `<div class="text-center py-6 text-xs text-[#cbb394]">첫 번째 축하 메시지를 남겨주세요! 💌</div>`;
 
       container.innerHTML = `
         ${adminSectionHtml}
@@ -2237,18 +2383,27 @@
         name,
         rsvp: selectedRsvpInput,
         message,
-        time: '방금 전'
+        time: formatKoreanTimestamp()
       });
+      saveJsonStorage(STORAGE_KEYS.GUESTBOOK, GUESTBOOK_ENTRIES);
 
       STATE.player.name = name;
       STATE.player.bubble = message.slice(0, 26);
       STATE.player.bubbleTimer = 4;
 
+      if (STATE.entered && STATE.visitorId) {
+        upsertVisitorRecord({
+          id: STATE.visitorId,
+          name,
+          lastMessage: message.slice(0, 26)
+        });
+      }
+
+      broadcastSyncEvent({ type: 'SYNC_STATE' });
       renderGuestbookBody(document.getElementById('infoModalBody'));
       showToast('소중한 축하 방명록이 등록되었습니다! 💐');
     }
 
-    // 축의금 안내 (신랑 강성운 카카오뱅크 / 신부 안혜인 국민은행)
     function renderGiftBody(container) {
       container.innerHTML = `
         <div class="space-y-3">
@@ -2303,7 +2458,6 @@
       document.body.removeChild(temp);
     }
 
-    // 오시는 길 안내 (버스 항목 제거, 요청 주소/지하철/주차 반영)
     function renderLocationBody(container) {
       container.innerHTML = `
         <div class="space-y-3">
@@ -2419,7 +2573,12 @@
       resizeCanvas();
       initAmbientPetals();
       preloadAllSprites();
-      buildNpcList();
+      syncNpcListFromVisitorRecords();
+      updateVisitorCounterUI();
+      setInterval(() => {
+        sendOnlineHeartbeat();
+        syncNpcListFromVisitorRecords();
+      }, 4000);
       renderAvatarPresetGrid();
       renderAvatarPreview();
       requestAnimationFrame(gameLoop);
