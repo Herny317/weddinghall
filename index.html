@@ -148,168 +148,257 @@
             class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
           >
             <span class="text-base leading-none">🧑🏻‍🎨</span>
-            <span class="text-[11px] font-semibold text-[#fff6e8]">아바타</span>
+            <span class="text-[10px] font-semibold text-[#f5e4ca]">아바타</span>
           </button>
-
           <button
             type="button"
             onclick="openInfoModal('gallery')"
             class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
           >
             <span class="text-base leading-none">📷</span>
-            <span class="text-[11px] font-semibold text-[#fff6e8]">사진첩</span>
+            <span class="text-[10px] font-semibold text-[#f5e4ca]">사진첩</span>
           </button>
-
           <button
             type="button"
             onclick="openInfoModal('guestbook')"
             class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
           >
             <span class="text-base leading-none">✍️</span>
-            <span class="text-[11px] font-semibold text-[#fff6e8]">방명록</span>
+            <span class="text-[10px] font-semibold text-[#f5e4ca]">방명록</span>
           </button>
-
           <button
             type="button"
             onclick="openInfoModal('gift')"
             class="glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
           >
             <span class="text-base leading-none">💌</span>
-            <span class="text-[11px] font-semibold text-[#fff6e8]">축의금</span>
+            <span class="text-[10px] font-semibold text-[#f5e4ca]">축의금</span>
           </button>
-
           <button
             type="button"
             onclick="openInfoModal('location')"
             class="col-span-2 sm:col-span-1 glass-panel rounded-2xl px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 hover:bg-[#332620] active:scale-95 transition min-w-[56px]"
           >
             <span class="text-base leading-none">📍</span>
-            <span class="text-[11px] font-semibold text-[#fff6e8]">오시는 길</span>
+            <span class="text-[10px] font-semibold text-[#f5e4ca]">오시는길</span>
           </button>
         </div>
       </div>
     </footer>
 
-    <!-- 아바타 설정 / 입장 모달 (남/여 각 10종 완성형 선택) -->
+    <!-- 아바타 선택 & 입장 모달 -->
     <div
       id="avatarModal"
-      class="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      class="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
     >
-      <div class="glass-panel w-full max-w-lg rounded-3xl p-4 sm:p-6 max-h-[92dvh] flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between pb-3 border-b border-[#d6b482]/25">
+      <div class="glass-panel w-full max-w-md rounded-3xl p-5 flex flex-col gap-4 max-h-[90dvh] overflow-y-auto custom-scroll">
+        <div class="flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-semibold tracking-wider text-[#d7b27a] uppercase">Evening Garden Wedding</p>
-            <h1 class="font-serif-kr text-lg sm:text-xl font-bold text-[#fff8ee]">강성운 ♥ 안혜인 웨딩홀 입장</h1>
+            <h2 class="font-serif-kr text-lg font-bold text-[#fffaf2]">🌿 웨딩홀 입장하기</h2>
+            <p class="text-xs text-[#cbb394] mt-0.5">이름과 캐릭터를 골라 축하해 주세요.</p>
           </div>
           <button
             id="closeAvatarModalBtn"
             type="button"
             onclick="closeAvatarModal()"
-            class="hidden w-9 h-9 rounded-full bg-[#332621] hover:bg-[#43322c] text-[#f3e4d0] font-bold flex items-center justify-center"
+            class="hidden w-8 h-8 rounded-full bg-[#332620] text-[#f5e4ca] text-sm font-bold flex items-center justify-center"
           >
             ✕
           </button>
         </div>
 
-        <div class="overflow-y-auto custom-scroll py-3.5 space-y-4 flex-1">
-          <!-- 닉네임 & 성별 선택 -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="nicknameInput" class="block text-xs font-semibold text-[#e6cfa9] mb-1">하객 이름 (아이디)</label>
-              <input
-                id="nicknameInput"
-                type="text"
-                maxlength="12"
-                placeholder="이름을 입력하세요"
-                class="w-full rounded-xl border border-[#d6b482]/35 bg-[#1b1412]/80 px-3.5 py-2 text-base sm:text-sm text-[#fff8ee] placeholder-[#9f866a] focus:outline-none focus:border-[#d7b27a]"
-              />
-            </div>
+        <div class="flex flex-col items-center gap-3">
+          <canvas id="avatarPreviewCanvas" width="128" height="140" class="w-28 h-32"></canvas>
 
-            <div>
-              <span class="block text-xs font-semibold text-[#e6cfa9] mb-1">캐릭터 성별</span>
-              <div class="grid grid-cols-2 gap-2">
-                <button
-                  id="genderFemaleBtn"
-                  type="button"
-                  onclick="selectGender('female')"
-                  class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#c6985e] text-[#1a1310] border-[#c6985e]"
-                >
-                  여자 하객
-                </button>
-                <button
-                  id="genderMaleBtn"
-                  type="button"
-                  onclick="selectGender('male')"
-                  class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#1b1412]/70 text-[#e6cfa9] border-[#d6b482]/30"
-                >
-                  남자 하객
-                </button>
-              </div>
-            </div>
+          <div class="grid grid-cols-2 gap-2 w-full">
+            <button id="genderFemaleBtn" type="button" onclick="selectGender('female')" class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#c6985e] text-[#1a1310] border-[#c6985e]">
+              여성 하객
+            </button>
+            <button id="genderMaleBtn" type="button" onclick="selectGender('male')" class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#1b1412]/70 text-[#e6cfa9] border-[#d6b482]/30">
+              남성 하객
+            </button>
           </div>
 
-          <!-- 선택 캐릭터 프리뷰 -->
-          <div class="rounded-2xl bg-[#1b1412]/75 border border-[#d6b482]/25 p-3 flex items-center gap-4">
-            <canvas id="avatarPreviewCanvas" width="128" height="148" class="w-24 h-28 rounded-xl bg-[#fbf5ec] border border-[#d6b482]/40 shrink-0"></canvas>
-            <div class="space-y-1.5 text-xs text-[#d6be9d]">
-              <div class="font-serif-kr text-sm font-bold text-[#fff8ee]">동화풍 손그림 하객 캐릭터</div>
-              <p class="leading-relaxed">입장하시면 내 캐릭터가 웨딩홀에 기록되어, 퇴장 후에도 축하의 흔적으로 남습니다.</p>
-              <div class="text-xs text-[#b89b78]">화면 터치 · 방향키로 이동</div>
-            </div>
-          </div>
+          <div id="avatarPresetGrid" class="grid grid-cols-5 gap-2 w-full"></div>
 
-          <!-- 남/여 10종 완성형 그리드 -->
-          <div>
-            <div class="text-xs font-semibold text-[#e6cfa9] mb-2">캐릭터 스타일 선택</div>
-            <div id="avatarPresetGrid" class="grid grid-cols-5 gap-2"></div>
-          </div>
-        </div>
+          <input
+            id="nicknameInput"
+            type="text"
+            maxlength="12"
+            placeholder="이름 또는 닉네임을 입력해 주세요"
+            class="w-full rounded-xl border border-[#d6b482]/35 bg-[#17110e] px-3.5 py-2.5 text-base sm:text-sm text-[#fff8ee] placeholder-[#a58b6d] focus:outline-none focus:border-[#cfa066]"
+          />
 
-        <div class="pt-3 border-t border-[#d6b482]/25">
           <button
-            id="enterHallBtn"
             type="button"
             onclick="enterWeddingHall()"
-            class="w-full py-3 rounded-2xl bg-gradient-to-r from-[#cfa066] to-[#a97b45] hover:from-[#dbb077] hover:to-[#b88850] text-[#19120f] font-bold text-sm shadow-md active:scale-[0.99] transition"
+            class="w-full py-3 rounded-2xl bg-[#cfa066] hover:bg-[#dbb077] text-[#19120f] text-sm font-bold active:scale-[0.99] transition shadow-lg"
           >
-            웨딩홀 입장하기
+            웨딩홀 입장하기 💐
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 정보 모달 (사진첩 / 방명록 / 축의금 / 오시는 길 / 참여 하객 기록) -->
+    <!-- 공용 정보 모달 (사진첩 / 방명록 / 축의금 / 오시는 길 / 참여 하객 현황) -->
     <div
       id="infoModal"
-      class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-5"
+      class="fixed inset-0 z-30 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+      onclick="if (event.target === this) closeInfoModal();"
     >
-      <div class="glass-panel w-full max-w-xl rounded-3xl p-4 sm:p-6 max-h-[90dvh] flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between pb-3 border-b border-[#d6b482]/25">
-          <h2 id="infoModalTitle" class="font-serif-kr text-lg font-bold text-[#fff8ee]">안내</h2>
+      <div class="glass-panel w-full max-w-lg rounded-3xl p-5 flex flex-col gap-3 max-h-[85dvh]">
+        <div class="flex items-center justify-between border-b border-[#d6b482]/20 pb-3">
+          <h3 id="infoModalTitle" class="font-serif-kr text-base sm:text-lg font-bold text-[#fffaf2]">안내</h3>
           <button
             type="button"
             onclick="closeInfoModal()"
-            class="w-9 h-9 rounded-full bg-[#332621] hover:bg-[#43322c] text-[#f3e4d0] font-bold flex items-center justify-center"
+            class="w-8 h-8 rounded-full bg-[#332620] hover:bg-[#46342c] text-[#f5e4ca] text-sm font-bold flex items-center justify-center"
           >
             ✕
           </button>
         </div>
-
-        <div id="infoModalBody" class="overflow-y-auto custom-scroll py-4 space-y-4 flex-1 text-sm text-[#e8d5bc]"></div>
+        <div id="infoModalBody" class="overflow-y-auto custom-scroll space-y-3 pr-1"></div>
       </div>
     </div>
 
-    <!-- 토스트 알림 -->
+    <!-- 토스트 알림 배너 -->
     <div
       id="toastBanner"
-      class="fixed left-1/2 -translate-x-1/2 z-[60] hidden pointer-events-none transition-all"
-      style="top: calc(var(--safe-top) + 68px);"
+      class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full glass-panel text-xs font-semibold text-[#fff8ee] shadow-xl pointer-events-none whitespace-nowrap"
+      style="top: calc(var(--safe-top) + 74px);"
     >
-      <div class="bg-[#382a22]/95 text-[#fffaf2] px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-lg">
-        <span id="toastText"></span>
-      </div>
+      <span id="toastText"></span>
     </div>
   </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'weddinghall-herny317';
+
+    // GitHub Pages 등 외부 도메인 배포용 본인 Firebase 설정 (weddinghall0320)
+    const defaultFirebaseConfig = {
+      apiKey: "AIzaSyATGgj_yIxOMXqyqeYk3NMgEVKtVX1pUCg",
+      authDomain: "weddinghall0320.firebaseapp.com",
+      projectId: "weddinghall0320",
+      storageBucket: "weddinghall0320.firebasestorage.app",
+      messagingSenderId: "56664679029",
+      appId: "1:56664679029:web:b964bb69f5a5174dd20e3c",
+      measurementId: "G-7WXC67D248"
+    };
+    const rawConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : defaultFirebaseConfig;
+
+    if (rawConfig) {
+      const app = initializeApp(rawConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      async function initCloudSync() {
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          const user = auth.currentUser;
+          if (!user) return;
+
+          const visitorsCol = collection(db, 'artifacts', appId, 'public', 'data', 'visitors');
+          const sessionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'active_sessions');
+          const guestbookCol = collection(db, 'artifacts', appId, 'public', 'data', 'guestbook');
+
+          // 전역 클라우드 브리지 등록
+          window.__CLOUD_SYNC__ = {
+            enabled: true,
+            async upsertVisitor(record) {
+              if (!auth.currentUser || !record || !record.id) return;
+              try {
+                await setDoc(doc(visitorsCol, record.id), record, { merge: true });
+              } catch (e) {
+                console.warn('visitor sync failed', e);
+              }
+            },
+            async setSession(sessionId, payload) {
+              if (!auth.currentUser || !sessionId) return;
+              try {
+                await setDoc(doc(sessionsCol, sessionId), payload, { merge: true });
+              } catch (e) {
+                console.warn('session sync failed', e);
+              }
+            },
+            async addGuestbook(entry) {
+              if (!auth.currentUser || !entry || !entry.id) return;
+              try {
+                await setDoc(doc(guestbookCol, entry.id), entry);
+              } catch (e) {
+                console.warn('guestbook sync failed', e);
+              }
+            }
+          };
+
+          // 실시간 하객(누적 아바타) 구독
+          onSnapshot(
+            visitorsCol,
+            (snap) => {
+              const list = [];
+              snap.forEach((d) => list.push(d.data()));
+              if (typeof window.__onCloudVisitorsUpdate === 'function') {
+                window.__onCloudVisitorsUpdate(list);
+              }
+            },
+            (err) => console.warn('visitors listener error', err)
+          );
+
+          // 실시간 온라인 세션 구독
+          onSnapshot(
+            sessionsCol,
+            (snap) => {
+              const map = {};
+              const now = Date.now();
+              snap.forEach((d) => {
+                const data = d.data();
+                if (data && now - (data.lastSeen || 0) <= 15000) {
+                  map[d.id] = data;
+                }
+              });
+              if (typeof window.__onCloudSessionsUpdate === 'function') {
+                window.__onCloudSessionsUpdate(map);
+              }
+            },
+            (err) => console.warn('sessions listener error', err)
+          );
+
+          // 실시간 방명록 구독
+          onSnapshot(
+            guestbookCol,
+            (snap) => {
+              const list = [];
+              snap.forEach((d) => list.push(d.data()));
+              list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              if (typeof window.__onCloudGuestbookUpdate === 'function') {
+                window.__onCloudGuestbookUpdate(list);
+              }
+            },
+            (err) => console.warn('guestbook listener error', err)
+          );
+        } catch (err) {
+          console.warn('Cloud init fallback to local:', err);
+        }
+      }
+
+      initCloudSync();
+    }
+  </script>
 
   <script>
     // =========================================================================
@@ -323,7 +412,48 @@
       GALLERY: 'weddinghall_official_gallery_v1'
     };
 
+    // 기기별 고유 ID 유지 (서로 다른 스마트폰은 서로 다른 ID 발급)
+    let DEVICE_VISITOR_ID = null;
+    try {
+      DEVICE_VISITOR_ID = localStorage.getItem('weddinghall_device_visitor_id');
+      if (!DEVICE_VISITOR_ID) {
+        DEVICE_VISITOR_ID = 'visitor_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem('weddinghall_device_visitor_id', DEVICE_VISITOR_ID);
+      }
+    } catch (_) {
+      DEVICE_VISITOR_ID = 'visitor_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
     const SESSION_ID = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    let CLOUD_ACTIVE_SESSIONS = null;
+
+    window.__onCloudVisitorsUpdate = (list) => {
+      VISITOR_RECORDS = list;
+      saveJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, list);
+      syncNpcListFromVisitorRecords();
+      updateVisitorCounterUI();
+      if (currentModalType === 'visitors') {
+        renderVisitorSummaryBody(document.getElementById('infoModalBody'));
+      }
+    };
+
+    window.__onCloudSessionsUpdate = (map) => {
+      CLOUD_ACTIVE_SESSIONS = map;
+      syncNpcListFromVisitorRecords();
+      updateVisitorCounterUI();
+      if (currentModalType === 'visitors') {
+        renderVisitorSummaryBody(document.getElementById('infoModalBody'));
+      }
+    };
+
+    window.__onCloudGuestbookUpdate = (list) => {
+      GUESTBOOK_ENTRIES = list;
+      saveJsonStorage(STORAGE_KEYS.GUESTBOOK, list);
+      if (currentModalType === 'guestbook') {
+        renderGuestbookBody(document.getElementById('infoModalBody'));
+      }
+    };
+
     let selectedRsvpInput = 'attend';
     let currentRsvpFilter = 'all';
     let currentModalType = null;
@@ -473,6 +603,7 @@
 
     // 활성 온라인 세션 하트비트 관리 (페이지 이탈 시에도 기록된 아바타는 유지됨)
     function getActiveSessionsMap() {
+      if (CLOUD_ACTIVE_SESSIONS) return CLOUD_ACTIVE_SESSIONS;
       const now = Date.now();
       const map = loadJsonStorage(STORAGE_KEYS.ACTIVE_SESSIONS, {});
       let changed = false;
@@ -489,11 +620,15 @@
     function sendOnlineHeartbeat() {
       const map = getActiveSessionsMap();
       if (STATE.entered && STATE.visitorId) {
-        map[SESSION_ID] = {
+        const sessionPayload = {
           visitorId: STATE.visitorId,
           name: STATE.player.name,
           lastSeen: Date.now()
         };
+        map[SESSION_ID] = sessionPayload;
+        if (window.__CLOUD_SYNC__ && window.__CLOUD_SYNC__.enabled) {
+          window.__CLOUD_SYNC__.setSession(SESSION_ID, sessionPayload);
+        }
       } else if (map[SESSION_ID]) {
         delete map[SESSION_ID];
       }
@@ -827,12 +962,16 @@
     function upsertVisitorRecord(recordData) {
       VISITOR_RECORDS = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []);
       const idx = VISITOR_RECORDS.findIndex((r) => r.id === recordData.id);
+      const merged = idx >= 0 ? { ...VISITOR_RECORDS[idx], ...recordData } : recordData;
       if (idx >= 0) {
-        VISITOR_RECORDS[idx] = { ...VISITOR_RECORDS[idx], ...recordData };
+        VISITOR_RECORDS[idx] = merged;
       } else {
-        VISITOR_RECORDS.push(recordData);
+        VISITOR_RECORDS.push(merged);
       }
       saveJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, VISITOR_RECORDS);
+      if (window.__CLOUD_SYNC__ && window.__CLOUD_SYNC__.enabled) {
+        window.__CLOUD_SYNC__.upsertVisitor(merged);
+      }
       broadcastSyncEvent({ type: 'SYNC_STATE' });
       updateVisitorCounterUI();
     }
@@ -1192,20 +1331,9 @@
       const finalName = rawName || '하객님';
 
       if (!STATE.visitorId) {
-        STATE.visitorId = 'visitor_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        STATE.visitorId = DEVICE_VISITOR_ID;
       }
-
-      const existingCount = loadJsonStorage(STORAGE_KEYS.VISITOR_RECORDS, []).length;
-      const spawnOffsetX = ((existingCount % 5) - 2) * 38;
-      const spawnOffsetY = Math.floor(existingCount / 5) * 32;
-
       STATE.player.name = finalName;
-      if (!STATE.entered) {
-        STATE.player.x = Math.max(160, Math.min(920, 540 + spawnOffsetX));
-        STATE.player.y = Math.max(1650, Math.min(2020, 1780 + spawnOffsetY));
-        STATE.camera.x = STATE.player.x;
-        STATE.camera.y = STATE.player.y - 80;
-      }
       STATE.player.targetX = null;
       STATE.player.targetY = null;
       STATE.entered = true;
@@ -2378,14 +2506,19 @@
       const message = msgInput.value.trim();
       if (!name || !message) return;
 
-      GUESTBOOK_ENTRIES.unshift({
-        id: 'gb_' + Date.now(),
+      const newEntry = {
+        id: 'gb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name,
         rsvp: selectedRsvpInput,
         message,
-        time: formatKoreanTimestamp()
-      });
+        time: formatKoreanTimestamp(),
+        createdAt: Date.now()
+      };
+      GUESTBOOK_ENTRIES.unshift(newEntry);
       saveJsonStorage(STORAGE_KEYS.GUESTBOOK, GUESTBOOK_ENTRIES);
+      if (window.__CLOUD_SYNC__ && window.__CLOUD_SYNC__.enabled) {
+        window.__CLOUD_SYNC__.addGuestbook(newEntry);
+      }
 
       STATE.player.name = name;
       STATE.player.bubble = message.slice(0, 26);
